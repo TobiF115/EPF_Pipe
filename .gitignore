@@ -45,3 +45,5 @@ Thumbs.db
 # Credentials
 *.env
 .env
+# Local interpreter chosen by scripts/vm/register_tasks.ps1
+/scripts/vm/python_path.txt

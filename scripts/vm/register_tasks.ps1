@@ -32,6 +32,12 @@
     Remove the tasks again:
         powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1 -Unregister
 
+.PARAMETER Python
+    Full path to the python.exe of the pipeline environment. If omitted, the
+    script looks for forecast\, .venv\ or venv\ in the repository and then for
+    python/py on PATH. The choice is stored in scripts\vm\python_path.txt,
+    which the tasks read.
+
 .PARAMETER LogonType
     S4U (default): runs whether or not the user is logged on (needs an
     elevated shell to register). Interactive: only while the user is logged on.
@@ -40,6 +46,7 @@
 param(
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path,
     [string]$TaskPath = "\EPF\",
+    [string]$Python = "",
     [ValidateSet("S4U", "Interactive")]
     [string]$LogonType = "S4U",
     [switch]$Unregister
@@ -87,9 +94,35 @@ function Get-EarliestLocalTrigger([string]$berlinTime) {
 }
 
 $wrapper = Join-Path $RepoRoot "scripts\vm\run_slot_task.cmd"
-$python = Join-Path $RepoRoot "forecast\Scripts\python.exe"
-foreach ($path in @($wrapper, $python, (Join-Path $RepoRoot ".env"))) {
-    if (-not (Test-Path $path)) { throw "Missing $path" }
+foreach ($path in @($wrapper, (Join-Path $RepoRoot "run_slot.py"), (Join-Path $RepoRoot ".env"))) {
+    if (-not (Test-Path $path)) { throw "Missing $path (is -RepoRoot the repository folder?)" }
+}
+
+# Python interpreter of the pipeline environment.
+if (-not $Python) {
+    $candidates = @("forecast", ".venv", "venv") | ForEach-Object { Join-Path $RepoRoot "$_\Scripts\python.exe" }
+    $Python = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+}
+if (-not $Python) {
+    foreach ($name in @("python", "py")) {
+        $command = Get-Command $name -ErrorAction SilentlyContinue
+        if ($command) {
+            $Python = (& $command.Source -c "import sys; print(sys.executable)").Trim()
+            break
+        }
+    }
+}
+if (-not $Python -or -not (Test-Path $Python)) {
+    throw "No Python found. Pass it explicitly: -Python 'C:\path\to\python.exe'"
+}
+$Python = (Resolve-Path $Python).Path
+& $Python -c "import cfgrib, entsoe, pyarrow, xarray, pandas, numpy" 2>$null
+if ($LASTEXITCODE -ne 0) {
+    throw "$Python lacks pipeline packages. Install them: & '$Python' -m pip install cfgrib eccodes entsoe-py pyarrow xarray tzdata"
+}
+Write-Host "Python: $Python"
+if (-not $WhatIfPreference) {
+    Set-Content -Path (Join-Path $RepoRoot "scripts\vm\python_path.txt") -Value $Python -Encoding ASCII -NoNewline
 }
 
 # Warn about an old scheduled D-1 12:00 run that would submit twice.
