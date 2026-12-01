@@ -44,7 +44,7 @@
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
-    [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path,
+    [string]$RepoRoot = "",
     [string]$TaskPath = "\EPF\",
     [string]$Python = "",
     [ValidateSet("S4U", "Interactive")]
@@ -52,6 +52,13 @@ param(
     [switch]$Unregister
 )
 $ErrorActionPreference = "Stop"
+
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty in parameter defaults when
+# the script is started with `powershell -File`; resolve the repository here.
+if (-not $RepoRoot) {
+    $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+    $RepoRoot = (Resolve-Path (Join-Path $scriptDir "..\..")).Path
+}
 
 # Berlin start times; Minutes = execution limit incl. a possible 60-minute DST wait.
 $jobs = @(
