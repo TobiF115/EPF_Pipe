@@ -25,7 +25,7 @@
     (same models and challenges 2/8 for D-1 12:00); the script warns if such
     a task still exists.
 
-    Run once in an elevated PowerShell from the repository:
+    Run once in a normal PowerShell (no admin rights needed) from the repository:
         powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1
     Show the computed times without registering:
         powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1 -WhatIf
@@ -39,16 +39,26 @@
     which the tasks read.
 
 .PARAMETER LogonType
-    S4U (default): runs whether or not the user is logged on (needs an
-    elevated shell to register). Interactive: only while the user is logged on.
+    Interactive (default): runs while the user is logged on (a disconnected
+    RDP session counts as logged on; signing out stops the tasks). Needs no
+    admin rights.
+    Password: runs whether or not the user is logged on; asks once for the
+    Windows password, which the Task Scheduler stores. Needs the right
+    "Log on as a batch job" (usually granted to normal users).
+    S4U: runs whether or not the user is logged on without storing a
+    password; needs an elevated (administrator) shell.
+
+.PARAMETER TaskPath
+    Task Scheduler folder. Default "\" (root, like EPF_Daily_LSTM_CL), because
+    creating a subfolder can require administrator rights.
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
     [string]$RepoRoot = "",
-    [string]$TaskPath = "\EPF\",
+    [string]$TaskPath = "\",
     [string]$Python = "",
-    [ValidateSet("S4U", "Interactive")]
-    [string]$LogonType = "S4U",
+    [ValidateSet("Interactive", "Password", "S4U")]
+    [string]$LogonType = "Interactive",
     [switch]$Unregister
 )
 $ErrorActionPreference = "Stop"
@@ -62,12 +72,12 @@ if (-not $RepoRoot) {
 
 # Berlin start times; Minutes = execution limit incl. a possible 60-minute DST wait.
 $jobs = @(
-    @{ Name = "LSTM_D1_0700"; Berlin = "06:30"; Args = "--slot d1_0700"; Minutes = 90 },
-    @{ Name = "LSTM_D1_0800"; Berlin = "07:30"; Args = "--slot d1_0800"; Minutes = 90 },
-    @{ Name = "LSTM_D1_0900"; Berlin = "08:30"; Args = "--slot d1_0900"; Minutes = 90 },
-    @{ Name = "LSTM_D1_1000"; Berlin = "09:30"; Args = "--slot d1_1000"; Minutes = 90 },
-    @{ Name = "LSTM_D1_1100"; Berlin = "10:30"; Args = "--slot d1_1100"; Minutes = 90 },
-    @{ Name = "LSTM_NOON_D3_D2_D1"; Berlin = "11:15"; Args = "--slot d3_1200 d2_1200 d1_1200"; Minutes = 105 }
+    @{ Name = "EPF_LSTM_D1_0700"; Berlin = "06:30"; Args = "--slot d1_0700"; Minutes = 90 },
+    @{ Name = "EPF_LSTM_D1_0800"; Berlin = "07:30"; Args = "--slot d1_0800"; Minutes = 90 },
+    @{ Name = "EPF_LSTM_D1_0900"; Berlin = "08:30"; Args = "--slot d1_0900"; Minutes = 90 },
+    @{ Name = "EPF_LSTM_D1_1000"; Berlin = "09:30"; Args = "--slot d1_1000"; Minutes = 90 },
+    @{ Name = "EPF_LSTM_D1_1100"; Berlin = "10:30"; Args = "--slot d1_1100"; Minutes = 90 },
+    @{ Name = "EPF_LSTM_NOON_D3_D2_D1"; Berlin = "11:15"; Args = "--slot d3_1200 d2_1200 d1_1200"; Minutes = 105 }
 )
 
 if ($Unregister) {
@@ -156,7 +166,15 @@ foreach ($task in Get-ScheduledTask) {
 
 Write-Host "VM time zone: $($localZone.Id)"
 $user = "$env:USERDOMAIN\$env:USERNAME"
-$principal = New-ScheduledTaskPrincipal -UserId $user -LogonType $LogonType -RunLevel Limited
+$credential = $null
+$principal = $null
+if ($LogonType -eq "Password") {
+    if (-not $WhatIfPreference) {
+        $credential = Get-Credential -UserName $user -Message "Windows password of $user (stored by the Task Scheduler)"
+    }
+} else {
+    $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType $LogonType -RunLevel Limited
+}
 $plan = @()
 foreach ($job in $jobs) {
     $trigger = Get-EarliestLocalTrigger $job.Berlin
@@ -176,15 +194,26 @@ foreach ($job in $jobs) {
             -MultipleInstances IgnoreNew `
             -ExecutionTimeLimit (New-TimeSpan -Minutes $job.Minutes) `
             -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-        Register-ScheduledTask -TaskName $job.Name -TaskPath $TaskPath -Action $action `
-            -Trigger $daily -Settings $settings -Principal $principal `
-            -Description "EPF custom-loss LSTM (Berlin $($job.Berlin)): run_slot.py $arguments" -Force | Out-Null
+        $common = @{
+            TaskName    = $job.Name
+            TaskPath    = $TaskPath
+            Action      = $action
+            Trigger     = $daily
+            Settings    = $settings
+            Description = "EPF custom-loss LSTM (Berlin $($job.Berlin)): run_slot.py $arguments"
+            Force       = $true
+        }
+        if ($credential) {
+            Register-ScheduledTask @common -User $user -Password $credential.GetNetworkCredential().Password | Out-Null
+        } else {
+            Register-ScheduledTask @common -Principal $principal | Out-Null
+        }
     }
 }
 $plan | Format-Table -AutoSize
 
 if (-not $WhatIfPreference) {
-    Get-ScheduledTask -TaskPath $TaskPath |
+    Get-ScheduledTask -TaskPath $TaskPath | Where-Object { $_.TaskName -in ($jobs | ForEach-Object { $_.Name }) } |
         Select-Object TaskName, State, @{ Name = "Next run (local)"; Expression = { (Get-ScheduledTaskInfo $_).NextRunTime } } |
         Format-Table -AutoSize
 }

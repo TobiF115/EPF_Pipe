@@ -105,7 +105,9 @@ independent: one failure does not stop the others.
 # 3. check
 .\forecast\Scripts\python.exe run_slot.py --list
 .\forecast\Scripts\python.exe run_slot.py --slot d3_1200 d2_1200 d1_1200 --dry-run
-# 4. register the six daily tasks (elevated PowerShell; -WhatIf shows the times first)
+# 4. register the six daily tasks EPF_LSTM_* (no admin rights; -WhatIf shows the times first).
+#    Default: run while the user is logged on (disconnected RDP is fine). To run while
+#    logged off, add -LogonType Password (asks once for the Windows password).
 powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1 -WhatIf
 powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1
 ```
