@@ -1,0 +1,7532 @@
+{
+  "format_version": 5,
+  "covers_through": "2026-11-13",
+  "metadata": {
+    "kind": "pretrained",
+    "model": "lstm_custom_loss",
+    "pretrain_first_day": "2025-01-03",
+    "pretrain_last_day": "2026-11-13",
+    "pretrain_days": 680,
+    "input_channels": 27,
+    "skip_links_per_output": 20,
+    "selected_epochs": [
+      4,
+      20
+    ],
+    "train_loss": {
+      "loss": 0.42382810414242006,
+      "mae": 0.4133823284439484,
+      "jsd": 0.01649380306332576,
+      "smoothness": 0.3476427298469435
+    },
+    "config": {
+      "pretrain": {
+        "hidden_units": 32,
+        "train_days": null,
+        "min_training_days": 7,
+        "max_epochs": 400,
+        "patience": 40,
+        "learning_rate": 0.003,
+        "fine_tune_fraction": 0.3,
+        "fine_tune_learning_rate": 0.0005,
+        "l2": 0.0001,
+        "validation_fraction": 0.2,
+        "random_seed": 42,
+        "batch_size": 32,
+        "lr_decay_step_epochs": 10,
+        "lr_decay_factor": 0.5,
+        "forget_gate_bias": 1.0,
+        "gradient_clip_norm": 5.0
+      },
+      "loss": {
+        "jsd_weight": 0.001,
+        "smoothness_weight": 0.03
+      },
+      "bias_window_days": 28,
+      "max_catch_up_days": 120,
+      "update_epochs": 10,
+      "update_learning_rate": 1e-05,
+      "window_days": 7,
+      "min_window_days": 5,
+      "validation_days": 6,
+      "min_validation_days": 3,
+      "acceptance_margin": 0.0
+    },
+    "weather_source": "ERA5",
+    "weather_root": "C:\\Users\\tobia\\OneDrive\\Desktop\\EPF_Pipe\\data\\era5_icon\\c5",
+    "slot": "d3_1200",
+    "horizon_days": 3,
+    "use_exaa": false,
+    "load_mode": "week_ahead"
+  },
+  "hidden_units": 32,
+  "columns": [
+    "wind_speed_cluster_0_h00",
+    "wind_speed_cluster_0_h01",
+    "wind_speed_cluster_0_h02",
+    "wind_speed_cluster_0_h03",
+    "wind_speed_cluster_0_h04",
+    "wind_speed_cluster_0_h05",
+    "wind_speed_cluster_0_h06",
+    "wind_speed_cluster_0_h07",
+    "wind_speed_cluster_0_h08",
+    "wind_speed_cluster_0_h09",
+    "wind_speed_cluster_0_h10",
+    "wind_speed_cluster_0_h11",
+    "wind_speed_cluster_0_h12",
+    "wind_speed_cluster_0_h13",
+    "wind_speed_cluster_0_h14",
+    "wind_speed_cluster_0_h15",
+    "wind_speed_cluster_0_h16",
+    "wind_speed_cluster_0_h17",
+    "wind_speed_cluster_0_h18",
+    "wind_speed_cluster_0_h19",
+    "wind_speed_cluster_0_h20",
+    "wind_speed_cluster_0_h21",
+    "wind_speed_cluster_0_h22",
+    "wind_speed_cluster_0_h23",
+    "wind_speed_cluster_1_h00",
+    "wind_speed_cluster_1_h01",
+    "wind_speed_cluster_1_h02",
+    "wind_speed_cluster_1_h03",
+    "wind_speed_cluster_1_h04",
+    "wind_speed_cluster_1_h05",
+    "wind_speed_cluster_1_h06",
+    "wind_speed_cluster_1_h07",
+    "wind_speed_cluster_1_h08",
+    "wind_speed_cluster_1_h09",
+    "wind_speed_cluster_1_h10",
+    "wind_speed_cluster_1_h11",
+    "wind_speed_cluster_1_h12",
+    "wind_speed_cluster_1_h13",
+    "wind_speed_cluster_1_h14",
+    "wind_speed_cluster_1_h15",
+    "wind_speed_cluster_1_h16",
+    "wind_speed_cluster_1_h17",
+    "wind_speed_cluster_1_h18",
+    "wind_speed_cluster_1_h19",
+    "wind_speed_cluster_1_h20",
+    "wind_speed_cluster_1_h21",
+    "wind_speed_cluster_1_h22",
+    "wind_speed_cluster_1_h23",
+    "wind_speed_cluster_2_h00",
+    "wind_speed_cluster_2_h01",
+    "wind_speed_cluster_2_h02",
+    "wind_speed_cluster_2_h03",
+    "wind_speed_cluster_2_h04",
+    "wind_speed_cluster_2_h05",
+    "wind_speed_cluster_2_h06",
+    "wind_speed_cluster_2_h07",
+    "wind_speed_cluster_2_h08",
+    "wind_speed_cluster_2_h09",
+    "wind_speed_cluster_2_h10",
+    "wind_speed_cluster_2_h11",
+    "wind_speed_cluster_2_h12",
+    "wind_speed_cluster_2_h13",
+    "wind_speed_cluster_2_h14",
+    "wind_speed_cluster_2_h15",
+    "wind_speed_cluster_2_h16",
+    "wind_speed_cluster_2_h17",
+    "wind_speed_cluster_2_h18",
+    "wind_speed_cluster_2_h19",
+    "wind_speed_cluster_2_h20",
+    "wind_speed_cluster_2_h21",
+    "wind_speed_cluster_2_h22",
+    "wind_speed_cluster_2_h23",
+    "wind_speed_cluster_3_h00",
+    "wind_speed_cluster_3_h01",
+    "wind_speed_cluster_3_h02",
+    "wind_speed_cluster_3_h03",
+    "wind_speed_cluster_3_h04",
+    "wind_speed_cluster_3_h05",
+    "wind_speed_cluster_3_h06",
+    "wind_speed_cluster_3_h07",
+    "wind_speed_cluster_3_h08",
+    "wind_speed_cluster_3_h09",
+    "wind_speed_cluster_3_h10",
+    "wind_speed_cluster_3_h11",
+    "wind_speed_cluster_3_h12",
+    "wind_speed_cluster_3_h13",
+    "wind_speed_cluster_3_h14",
+    "wind_speed_cluster_3_h15",
+    "wind_speed_cluster_3_h16",
+    "wind_speed_cluster_3_h17",
+    "wind_speed_cluster_3_h18",
+    "wind_speed_cluster_3_h19",
+    "wind_speed_cluster_3_h20",
+    "wind_speed_cluster_3_h21",
+    "wind_speed_cluster_3_h22",
+    "wind_speed_cluster_3_h23",
+    "wind_speed_cluster_4_h00",
+    "wind_speed_cluster_4_h01",
+    "wind_speed_cluster_4_h02",
+    "wind_speed_cluster_4_h03",
+    "wind_speed_cluster_4_h04",
+    "wind_speed_cluster_4_h05",
+    "wind_speed_cluster_4_h06",
+    "wind_speed_cluster_4_h07",
+    "wind_speed_cluster_4_h08",
+    "wind_speed_cluster_4_h09",
+    "wind_speed_cluster_4_h10",
+    "wind_speed_cluster_4_h11",
+    "wind_speed_cluster_4_h12",
+    "wind_speed_cluster_4_h13",
+    "wind_speed_cluster_4_h14",
+    "wind_speed_cluster_4_h15",
+    "wind_speed_cluster_4_h16",
+    "wind_speed_cluster_4_h17",
+    "wind_speed_cluster_4_h18",
+    "wind_speed_cluster_4_h19",
+    "wind_speed_cluster_4_h20",
+    "wind_speed_cluster_4_h21",
+    "wind_speed_cluster_4_h22",
+    "wind_speed_cluster_4_h23",
+    "sw_dif_cluster_0_mtu00",
+    "sw_dif_cluster_0_mtu01",
+    "sw_dif_cluster_0_mtu02",
+    "sw_dif_cluster_0_mtu03",
+    "sw_dif_cluster_0_mtu04",
+    "sw_dif_cluster_0_mtu05",
+    "sw_dif_cluster_0_mtu06",
+    "sw_dif_cluster_0_mtu07",
+    "sw_dif_cluster_0_mtu08",
+    "sw_dif_cluster_0_mtu09",
+    "sw_dif_cluster_0_mtu10",
+    "sw_dif_cluster_0_mtu11",
+    "sw_dif_cluster_0_mtu12",
+    "sw_dif_cluster_0_mtu13",
+    "sw_dif_cluster_0_mtu14",
+    "sw_dif_cluster_0_mtu15",
+    "sw_dif_cluster_0_mtu16",
+    "sw_dif_cluster_0_mtu17",
+    "sw_dif_cluster_0_mtu18",
+    "sw_dif_cluster_0_mtu19",
+    "sw_dif_cluster_0_mtu20",
+    "sw_dif_cluster_0_mtu21",
+    "sw_dif_cluster_0_mtu22",
+    "sw_dif_cluster_0_mtu23",
+    "sw_dif_cluster_0_mtu24",
+    "sw_dif_cluster_0_mtu25",
+    "sw_dif_cluster_0_mtu26",
+    "sw_dif_cluster_0_mtu27",
+    "sw_dif_cluster_0_mtu28",
+    "sw_dif_cluster_0_mtu29",
+    "sw_dif_cluster_0_mtu30",
+    "sw_dif_cluster_0_mtu31",
+    "sw_dif_cluster_0_mtu32",
+    "sw_dif_cluster_0_mtu33",
+    "sw_dif_cluster_0_mtu34",
+    "sw_dif_cluster_0_mtu35",
+    "sw_dif_cluster_0_mtu36",
+    "sw_dif_cluster_0_mtu37",
+    "sw_dif_cluster_0_mtu38",
+    "sw_dif_cluster_0_mtu39",
+    "sw_dif_cluster_0_mtu40",
+    "sw_dif_cluster_0_mtu41",
+    "sw_dif_cluster_0_mtu42",
+    "sw_dif_cluster_0_mtu43",
+    "sw_dif_cluster_0_mtu44",
+    "sw_dif_cluster_0_mtu45",
+    "sw_dif_cluster_0_mtu46",
+    "sw_dif_cluster_0_mtu47",
+    "sw_dif_cluster_0_mtu48",
+    "sw_dif_cluster_0_mtu49",
+    "sw_dif_cluster_0_mtu50",
+    "sw_dif_cluster_0_mtu51",
+    "sw_dif_cluster_0_mtu52",
+    "sw_dif_cluster_0_mtu53",
+    "sw_dif_cluster_0_mtu54",
+    "sw_dif_cluster_0_mtu55",
+    "sw_dif_cluster_0_mtu56",
+    "sw_dif_cluster_0_mtu57",
+    "sw_dif_cluster_0_mtu58",
+    "sw_dif_cluster_0_mtu59",
+    "sw_dif_cluster_0_mtu60",
+    "sw_dif_cluster_0_mtu61",
+    "sw_dif_cluster_0_mtu62",
+    "sw_dif_cluster_0_mtu63",
+    "sw_dif_cluster_0_mtu64",
+    "sw_dif_cluster_0_mtu65",
+    "sw_dif_cluster_0_mtu66",
+    "sw_dif_cluster_0_mtu67",
+    "sw_dif_cluster_0_mtu68",
+    "sw_dif_cluster_0_mtu69",
+    "sw_dif_cluster_0_mtu70",
+    "sw_dif_cluster_0_mtu71",
+    "sw_dif_cluster_0_mtu72",
+    "sw_dif_cluster_0_mtu73",
+    "sw_dif_cluster_0_mtu74",
+    "sw_dif_cluster_0_mtu75",
+    "sw_dif_cluster_0_mtu76",
+    "sw_dif_cluster_0_mtu77",
+    "sw_dif_cluster_0_mtu78",
+    "sw_dif_cluster_0_mtu79",
+    "sw_dif_cluster_0_mtu80",
+    "sw_dif_cluster_0_mtu81",
+    "sw_dif_cluster_0_mtu82",
+    "sw_dif_cluster_0_mtu83",
+    "sw_dif_cluster_0_mtu84",
+    "sw_dif_cluster_0_mtu85",
+    "sw_dif_cluster_0_mtu86",
+    "sw_dif_cluster_0_mtu87",
+    "sw_dif_cluster_0_mtu88",
+    "sw_dif_cluster_0_mtu89",
+    "sw_dif_cluster_0_mtu90",
+    "sw_dif_cluster_0_mtu91",
+    "sw_dif_cluster_0_mtu92",
+    "sw_dif_cluster_0_mtu93",
+    "sw_dif_cluster_0_mtu94",
+    "sw_dif_cluster_0_mtu95",
+    "sw_dif_cluster_1_mtu00",
+    "sw_dif_cluster_1_mtu01",
+    "sw_dif_cluster_1_mtu02",
+    "sw_dif_cluster_1_mtu03",
+    "sw_dif_cluster_1_mtu04",
+    "sw_dif_cluster_1_mtu05",
+    "sw_dif_cluster_1_mtu06",
+    "sw_dif_cluster_1_mtu07",
+    "sw_dif_cluster_1_mtu08",
+    "sw_dif_cluster_1_mtu09",
+    "sw_dif_cluster_1_mtu10",
+    "sw_dif_cluster_1_mtu11",
+    "sw_dif_cluster_1_mtu12",
+    "sw_dif_cluster_1_mtu13",
+    "sw_dif_cluster_1_mtu14",
+    "sw_dif_cluster_1_mtu15",
+    "sw_dif_cluster_1_mtu16",
+    "sw_dif_cluster_1_mtu17",
+    "sw_dif_cluster_1_mtu18",
+    "sw_dif_cluster_1_mtu19",
+    "sw_dif_cluster_1_mtu20",
+    "sw_dif_cluster_1_mtu21",
+    "sw_dif_cluster_1_mtu22",
+    "sw_dif_cluster_1_mtu23",
+    "sw_dif_cluster_1_mtu24",
+    "sw_dif_cluster_1_mtu25",
+    "sw_dif_cluster_1_mtu26",
+    "sw_dif_cluster_1_mtu27",
+    "sw_dif_cluster_1_mtu28",
+    "sw_dif_cluster_1_mtu29",
+    "sw_dif_cluster_1_mtu30",
+    "sw_dif_cluster_1_mtu31",
+    "sw_dif_cluster_1_mtu32",
+    "sw_dif_cluster_1_mtu33",
+    "sw_dif_cluster_1_mtu34",
+    "sw_dif_cluster_1_mtu35",
+    "sw_dif_cluster_1_mtu36",
+    "sw_dif_cluster_1_mtu37",
+    "sw_dif_cluster_1_mtu38",
+    "sw_dif_cluster_1_mtu39",
+    "sw_dif_cluster_1_mtu40",
+    "sw_dif_cluster_1_mtu41",
+    "sw_dif_cluster_1_mtu42",
+    "sw_dif_cluster_1_mtu43",
+    "sw_dif_cluster_1_mtu44",
+    "sw_dif_cluster_1_mtu45",
+    "sw_dif_cluster_1_mtu46",
+    "sw_dif_cluster_1_mtu47",
+    "sw_dif_cluster_1_mtu48",
+    "sw_dif_cluster_1_mtu49",
+    "sw_dif_cluster_1_mtu50",
+    "sw_dif_cluster_1_mtu51",
+    "sw_dif_cluster_1_mtu52",
+    "sw_dif_cluster_1_mtu53",
+    "sw_dif_cluster_1_mtu54",
+    "sw_dif_cluster_1_mtu55",
+    "sw_dif_cluster_1_mtu56",
+    "sw_dif_cluster_1_mtu57",
+    "sw_dif_cluster_1_mtu58",
+    "sw_dif_cluster_1_mtu59",
+    "sw_dif_cluster_1_mtu60",
+    "sw_dif_cluster_1_mtu61",
+    "sw_dif_cluster_1_mtu62",
+    "sw_dif_cluster_1_mtu63",
+    "sw_dif_cluster_1_mtu64",
+    "sw_dif_cluster_1_mtu65",
+    "sw_dif_cluster_1_mtu66",
+    "sw_dif_cluster_1_mtu67",
+    "sw_dif_cluster_1_mtu68",
+    "sw_dif_cluster_1_mtu69",
+    "sw_dif_cluster_1_mtu70",
+    "sw_dif_cluster_1_mtu71",
+    "sw_dif_cluster_1_mtu72",
+    "sw_dif_cluster_1_mtu73",
+    "sw_dif_cluster_1_mtu74",
+    "sw_dif_cluster_1_mtu75",
+    "sw_dif_cluster_1_mtu76",
+    "sw_dif_cluster_1_mtu77",
+    "sw_dif_cluster_1_mtu78",
+    "sw_dif_cluster_1_mtu79",
+    "sw_dif_cluster_1_mtu80",
+    "sw_dif_cluster_1_mtu81",
+    "sw_dif_cluster_1_mtu82",
+    "sw_dif_cluster_1_mtu83",
+    "sw_dif_cluster_1_mtu84",
+    "sw_dif_cluster_1_mtu85",
+    "sw_dif_cluster_1_mtu86",
+    "sw_dif_cluster_1_mtu87",
+    "sw_dif_cluster_1_mtu88",
+    "sw_dif_cluster_1_mtu89",
+    "sw_dif_cluster_1_mtu90",
+    "sw_dif_cluster_1_mtu91",
+    "sw_dif_cluster_1_mtu92",
+    "sw_dif_cluster_1_mtu93",
+    "sw_dif_cluster_1_mtu94",
+    "sw_dif_cluster_1_mtu95",
+    "sw_dif_cluster_2_mtu00",
+    "sw_dif_cluster_2_mtu01",
+    "sw_dif_cluster_2_mtu02",
+    "sw_dif_cluster_2_mtu03",
+    "sw_dif_cluster_2_mtu04",
+    "sw_dif_cluster_2_mtu05",
+    "sw_dif_cluster_2_mtu06",
+    "sw_dif_cluster_2_mtu07",
+    "sw_dif_cluster_2_mtu08",
+    "sw_dif_cluster_2_mtu09",
+    "sw_dif_cluster_2_mtu10",
+    "sw_dif_cluster_2_mtu11",
+    "sw_dif_cluster_2_mtu12",
+    "sw_dif_cluster_2_mtu13",
+    "sw_dif_cluster_2_mtu14",
+    "sw_dif_cluster_2_mtu15",
+    "sw_dif_cluster_2_mtu16",
+    "sw_dif_cluster_2_mtu17",
+    "sw_dif_cluster_2_mtu18",
+    "sw_dif_cluster_2_mtu19",
+    "sw_dif_cluster_2_mtu20",
+    "sw_dif_cluster_2_mtu21",
+    "sw_dif_cluster_2_mtu22",
+    "sw_dif_cluster_2_mtu23",
+    "sw_dif_cluster_2_mtu24",
+    "sw_dif_cluster_2_mtu25",
+    "sw_dif_cluster_2_mtu26",
+    "sw_dif_cluster_2_mtu27",
+    "sw_dif_cluster_2_mtu28",
+    "sw_dif_cluster_2_mtu29",
+    "sw_dif_cluster_2_mtu30",
+    "sw_dif_cluster_2_mtu31",
+    "sw_dif_cluster_2_mtu32",
+    "sw_dif_cluster_2_mtu33",
+    "sw_dif_cluster_2_mtu34",
+    "sw_dif_cluster_2_mtu35",
+    "sw_dif_cluster_2_mtu36",
+    "sw_dif_cluster_2_mtu37",
+    "sw_dif_cluster_2_mtu38",
+    "sw_dif_cluster_2_mtu39",
+    "sw_dif_cluster_2_mtu40",
+    "sw_dif_cluster_2_mtu41",
+    "sw_dif_cluster_2_mtu42",
+    "sw_dif_cluster_2_mtu43",
+    "sw_dif_cluster_2_mtu44",
+    "sw_dif_cluster_2_mtu45",
+    "sw_dif_cluster_2_mtu46",
+    "sw_dif_cluster_2_mtu47",
+    "sw_dif_cluster_2_mtu48",
+    "sw_dif_cluster_2_mtu49",
+    "sw_dif_cluster_2_mtu50",
+    "sw_dif_cluster_2_mtu51",
+    "sw_dif_cluster_2_mtu52",
+    "sw_dif_cluster_2_mtu53",
+    "sw_dif_cluster_2_mtu54",
+    "sw_dif_cluster_2_mtu55",
+    "sw_dif_cluster_2_mtu56",
+    "sw_dif_cluster_2_mtu57",
+    "sw_dif_cluster_2_mtu58",
+    "sw_dif_cluster_2_mtu59",
+    "sw_dif_cluster_2_mtu60",
+    "sw_dif_cluster_2_mtu61",
+    "sw_dif_cluster_2_mtu62",
+    "sw_dif_cluster_2_mtu63",
+    "sw_dif_cluster_2_mtu64",
+    "sw_dif_cluster_2_mtu65",
+    "sw_dif_cluster_2_mtu66",
+    "sw_dif_cluster_2_mtu67",
+    "sw_dif_cluster_2_mtu68",
+    "sw_dif_cluster_2_mtu69",
+    "sw_dif_cluster_2_mtu70",
+    "sw_dif_cluster_2_mtu71",
+    "sw_dif_cluster_2_mtu72",
+    "sw_dif_cluster_2_mtu73",
+    "sw_dif_cluster_2_mtu74",
+    "sw_dif_cluster_2_mtu75",
+    "sw_dif_cluster_2_mtu76",
+    "sw_dif_cluster_2_mtu77",
+    "sw_dif_cluster_2_mtu78",
+    "sw_dif_cluster_2_mtu79",
+    "sw_dif_cluster_2_mtu80",
+    "sw_dif_cluster_2_mtu81",
+    "sw_dif_cluster_2_mtu82",
+    "sw_dif_cluster_2_mtu83",
+    "sw_dif_cluster_2_mtu84",
+    "sw_dif_cluster_2_mtu85",
+    "sw_dif_cluster_2_mtu86",
+    "sw_dif_cluster_2_mtu87",
+    "sw_dif_cluster_2_mtu88",
+    "sw_dif_cluster_2_mtu89",
+    "sw_dif_cluster_2_mtu90",
+    "sw_dif_cluster_2_mtu91",
+    "sw_dif_cluster_2_mtu92",
+    "sw_dif_cluster_2_mtu93",
+    "sw_dif_cluster_2_mtu94",
+    "sw_dif_cluster_2_mtu95",
+    "sw_dif_cluster_3_mtu00",
+    "sw_dif_cluster_3_mtu01",
+    "sw_dif_cluster_3_mtu02",
+    "sw_dif_cluster_3_mtu03",
+    "sw_dif_cluster_3_mtu04",
+    "sw_dif_cluster_3_mtu05",
+    "sw_dif_cluster_3_mtu06",
+    "sw_dif_cluster_3_mtu07",
+    "sw_dif_cluster_3_mtu08",
+    "sw_dif_cluster_3_mtu09",
+    "sw_dif_cluster_3_mtu10",
+    "sw_dif_cluster_3_mtu11",
+    "sw_dif_cluster_3_mtu12",
+    "sw_dif_cluster_3_mtu13",
+    "sw_dif_cluster_3_mtu14",
+    "sw_dif_cluster_3_mtu15",
+    "sw_dif_cluster_3_mtu16",
+    "sw_dif_cluster_3_mtu17",
+    "sw_dif_cluster_3_mtu18",
+    "sw_dif_cluster_3_mtu19",
+    "sw_dif_cluster_3_mtu20",
+    "sw_dif_cluster_3_mtu21",
+    "sw_dif_cluster_3_mtu22",
+    "sw_dif_cluster_3_mtu23",
+    "sw_dif_cluster_3_mtu24",
+    "sw_dif_cluster_3_mtu25",
+    "sw_dif_cluster_3_mtu26",
+    "sw_dif_cluster_3_mtu27",
+    "sw_dif_cluster_3_mtu28",
+    "sw_dif_cluster_3_mtu29",
+    "sw_dif_cluster_3_mtu30",
+    "sw_dif_cluster_3_mtu31",
+    "sw_dif_cluster_3_mtu32",
+    "sw_dif_cluster_3_mtu33",
+    "sw_dif_cluster_3_mtu34",
+    "sw_dif_cluster_3_mtu35",
+    "sw_dif_cluster_3_mtu36",
+    "sw_dif_cluster_3_mtu37",
+    "sw_dif_cluster_3_mtu38",
+    "sw_dif_cluster_3_mtu39",
+    "sw_dif_cluster_3_mtu40",
+    "sw_dif_cluster_3_mtu41",
+    "sw_dif_cluster_3_mtu42",
+    "sw_dif_cluster_3_mtu43",
+    "sw_dif_cluster_3_mtu44",
+    "sw_dif_cluster_3_mtu45",
+    "sw_dif_cluster_3_mtu46",
+    "sw_dif_cluster_3_mtu47",
+    "sw_dif_cluster_3_mtu48",
+    "sw_dif_cluster_3_mtu49",
+    "sw_dif_cluster_3_mtu50",
+    "sw_dif_cluster_3_mtu51",
+    "sw_dif_cluster_3_mtu52",
+    "sw_dif_cluster_3_mtu53",
+    "sw_dif_cluster_3_mtu54",
+    "sw_dif_cluster_3_mtu55",
+    "sw_dif_cluster_3_mtu56",
+    "sw_dif_cluster_3_mtu57",
+    "sw_dif_cluster_3_mtu58",
+    "sw_dif_cluster_3_mtu59",
+    "sw_dif_cluster_3_mtu60",
+    "sw_dif_cluster_3_mtu61",
+    "sw_dif_cluster_3_mtu62",
+    "sw_dif_cluster_3_mtu63",
+    "sw_dif_cluster_3_mtu64",
+    "sw_dif_cluster_3_mtu65",
+    "sw_dif_cluster_3_mtu66",
+    "sw_dif_cluster_3_mtu67",
+    "sw_dif_cluster_3_mtu68",
+    "sw_dif_cluster_3_mtu69",
+    "sw_dif_cluster_3_mtu70",
+    "sw_dif_cluster_3_mtu71",
+    "sw_dif_cluster_3_mtu72",
+    "sw_dif_cluster_3_mtu73",
+    "sw_dif_cluster_3_mtu74",
+    "sw_dif_cluster_3_mtu75",
+    "sw_dif_cluster_3_mtu76",
+    "sw_dif_cluster_3_mtu77",
+    "sw_dif_cluster_3_mtu78",
+    "sw_dif_cluster_3_mtu79",
+    "sw_dif_cluster_3_mtu80",
+    "sw_dif_cluster_3_mtu81",
+    "sw_dif_cluster_3_mtu82",
+    "sw_dif_cluster_3_mtu83",
+    "sw_dif_cluster_3_mtu84",
+    "sw_dif_cluster_3_mtu85",
+    "sw_dif_cluster_3_mtu86",
+    "sw_dif_cluster_3_mtu87",
+    "sw_dif_cluster_3_mtu88",
+    "sw_dif_cluster_3_mtu89",
+    "sw_dif_cluster_3_mtu90",
+    "sw_dif_cluster_3_mtu91",
+    "sw_dif_cluster_3_mtu92",
+    "sw_dif_cluster_3_mtu93",
+    "sw_dif_cluster_3_mtu94",
+    "sw_dif_cluster_3_mtu95",
+    "sw_dif_cluster_4_mtu00",
+    "sw_dif_cluster_4_mtu01",
+    "sw_dif_cluster_4_mtu02",
+    "sw_dif_cluster_4_mtu03",
+    "sw_dif_cluster_4_mtu04",
+    "sw_dif_cluster_4_mtu05",
+    "sw_dif_cluster_4_mtu06",
+    "sw_dif_cluster_4_mtu07",
+    "sw_dif_cluster_4_mtu08",
+    "sw_dif_cluster_4_mtu09",
+    "sw_dif_cluster_4_mtu10",
+    "sw_dif_cluster_4_mtu11",
+    "sw_dif_cluster_4_mtu12",
+    "sw_dif_cluster_4_mtu13",
+    "sw_dif_cluster_4_mtu14",
+    "sw_dif_cluster_4_mtu15",
+    "sw_dif_cluster_4_mtu16",
+    "sw_dif_cluster_4_mtu17",
+    "sw_dif_cluster_4_mtu18",
+    "sw_dif_cluster_4_mtu19",
+    "sw_dif_cluster_4_mtu20",
+    "sw_dif_cluster_4_mtu21",
+    "sw_dif_cluster_4_mtu22",
+    "sw_dif_cluster_4_mtu23",
+    "sw_dif_cluster_4_mtu24",
+    "sw_dif_cluster_4_mtu25",
+    "sw_dif_cluster_4_mtu26",
+    "sw_dif_cluster_4_mtu27",
+    "sw_dif_cluster_4_mtu28",
+    "sw_dif_cluster_4_mtu29",
+    "sw_dif_cluster_4_mtu30",
+    "sw_dif_cluster_4_mtu31",
+    "sw_dif_cluster_4_mtu32",
+    "sw_dif_cluster_4_mtu33",
+    "sw_dif_cluster_4_mtu34",
+    "sw_dif_cluster_4_mtu35",
+    "sw_dif_cluster_4_mtu36",
+    "sw_dif_cluster_4_mtu37",
+    "sw_dif_cluster_4_mtu38",
+    "sw_dif_cluster_4_mtu39",
+    "sw_dif_cluster_4_mtu40",
+    "sw_dif_cluster_4_mtu41",
+    "sw_dif_cluster_4_mtu42",
+    "sw_dif_cluster_4_mtu43",
+    "sw_dif_cluster_4_mtu44",
+    "sw_dif_cluster_4_mtu45",
+    "sw_dif_cluster_4_mtu46",
+    "sw_dif_cluster_4_mtu47",
+    "sw_dif_cluster_4_mtu48",
+    "sw_dif_cluster_4_mtu49",
+    "sw_dif_cluster_4_mtu50",
+    "sw_dif_cluster_4_mtu51",
+    "sw_dif_cluster_4_mtu52",
+    "sw_dif_cluster_4_mtu53",
+    "sw_dif_cluster_4_mtu54",
+    "sw_dif_cluster_4_mtu55",
+    "sw_dif_cluster_4_mtu56",
+    "sw_dif_cluster_4_mtu57",
+    "sw_dif_cluster_4_mtu58",
+    "sw_dif_cluster_4_mtu59",
+    "sw_dif_cluster_4_mtu60",
+    "sw_dif_cluster_4_mtu61",
+    "sw_dif_cluster_4_mtu62",
+    "sw_dif_cluster_4_mtu63",
+    "sw_dif_cluster_4_mtu64",
+    "sw_dif_cluster_4_mtu65",
+    "sw_dif_cluster_4_mtu66",
+    "sw_dif_cluster_4_mtu67",
+    "sw_dif_cluster_4_mtu68",
+    "sw_dif_cluster_4_mtu69",
+    "sw_dif_cluster_4_mtu70",
+    "sw_dif_cluster_4_mtu71",
+    "sw_dif_cluster_4_mtu72",
+    "sw_dif_cluster_4_mtu73",
+    "sw_dif_cluster_4_mtu74",
+    "sw_dif_cluster_4_mtu75",
+    "sw_dif_cluster_4_mtu76",
+    "sw_dif_cluster_4_mtu77",
+    "sw_dif_cluster_4_mtu78",
+    "sw_dif_cluster_4_mtu79",
+    "sw_dif_cluster_4_mtu80",
+    "sw_dif_cluster_4_mtu81",
+    "sw_dif_cluster_4_mtu82",
+    "sw_dif_cluster_4_mtu83",
+    "sw_dif_cluster_4_mtu84",
+    "sw_dif_cluster_4_mtu85",
+    "sw_dif_cluster_4_mtu86",
+    "sw_dif_cluster_4_mtu87",
+    "sw_dif_cluster_4_mtu88",
+    "sw_dif_cluster_4_mtu89",
+    "sw_dif_cluster_4_mtu90",
+    "sw_dif_cluster_4_mtu91",
+    "sw_dif_cluster_4_mtu92",
+    "sw_dif_cluster_4_mtu93",
+    "sw_dif_cluster_4_mtu94",
+    "sw_dif_cluster_4_mtu95",
+    "sw_dir_cluster_0_mtu00",
+    "sw_dir_cluster_0_mtu01",
+    "sw_dir_cluster_0_mtu02",
+    "sw_dir_cluster_0_mtu03",
+    "sw_dir_cluster_0_mtu04",
+    "sw_dir_cluster_0_mtu05",
+    "sw_dir_cluster_0_mtu06",
+    "sw_dir_cluster_0_mtu07",
+    "sw_dir_cluster_0_mtu08",
+    "sw_dir_cluster_0_mtu09",
+    "sw_dir_cluster_0_mtu10",
+    "sw_dir_cluster_0_mtu11",
+    "sw_dir_cluster_0_mtu12",
+    "sw_dir_cluster_0_mtu13",
+    "sw_dir_cluster_0_mtu14",
+    "sw_dir_cluster_0_mtu15",
+    "sw_dir_cluster_0_mtu16",
+    "sw_dir_cluster_0_mtu17",
+    "sw_dir_cluster_0_mtu18",
+    "sw_dir_cluster_0_mtu19",
+    "sw_dir_cluster_0_mtu20",
+    "sw_dir_cluster_0_mtu21",
+    "sw_dir_cluster_0_mtu22",
+    "sw_dir_cluster_0_mtu23",
+    "sw_dir_cluster_0_mtu24",
+    "sw_dir_cluster_0_mtu25",
+    "sw_dir_cluster_0_mtu26",
+    "sw_dir_cluster_0_mtu27",
+    "sw_dir_cluster_0_mtu28",
+    "sw_dir_cluster_0_mtu29",
+    "sw_dir_cluster_0_mtu30",
+    "sw_dir_cluster_0_mtu31",
+    "sw_dir_cluster_0_mtu32",
+    "sw_dir_cluster_0_mtu33",
+    "sw_dir_cluster_0_mtu34",
+    "sw_dir_cluster_0_mtu35",
+    "sw_dir_cluster_0_mtu36",
+    "sw_dir_cluster_0_mtu37",
+    "sw_dir_cluster_0_mtu38",
+    "sw_dir_cluster_0_mtu39",
+    "sw_dir_cluster_0_mtu40",
+    "sw_dir_cluster_0_mtu41",
+    "sw_dir_cluster_0_mtu42",
+    "sw_dir_cluster_0_mtu43",
+    "sw_dir_cluster_0_mtu44",
+    "sw_dir_cluster_0_mtu45",
+    "sw_dir_cluster_0_mtu46",
+    "sw_dir_cluster_0_mtu47",
+    "sw_dir_cluster_0_mtu48",
+    "sw_dir_cluster_0_mtu49",
+    "sw_dir_cluster_0_mtu50",
+    "sw_dir_cluster_0_mtu51",
+    "sw_dir_cluster_0_mtu52",
+    "sw_dir_cluster_0_mtu53",
+    "sw_dir_cluster_0_mtu54",
+    "sw_dir_cluster_0_mtu55",
+    "sw_dir_cluster_0_mtu56",
+    "sw_dir_cluster_0_mtu57",
+    "sw_dir_cluster_0_mtu58",
+    "sw_dir_cluster_0_mtu59",
+    "sw_dir_cluster_0_mtu60",
+    "sw_dir_cluster_0_mtu61",
+    "sw_dir_cluster_0_mtu62",
+    "sw_dir_cluster_0_mtu63",
+    "sw_dir_cluster_0_mtu64",
+    "sw_dir_cluster_0_mtu65",
+    "sw_dir_cluster_0_mtu66",
+    "sw_dir_cluster_0_mtu67",
+    "sw_dir_cluster_0_mtu68",
+    "sw_dir_cluster_0_mtu69",
+    "sw_dir_cluster_0_mtu70",
+    "sw_dir_cluster_0_mtu71",
+    "sw_dir_cluster_0_mtu72",
+    "sw_dir_cluster_0_mtu73",
+    "sw_dir_cluster_0_mtu74",
+    "sw_dir_cluster_0_mtu75",
+    "sw_dir_cluster_0_mtu76",
+    "sw_dir_cluster_0_mtu77",
+    "sw_dir_cluster_0_mtu78",
+    "sw_dir_cluster_0_mtu79",
+    "sw_dir_cluster_0_mtu80",
+    "sw_dir_cluster_0_mtu81",
+    "sw_dir_cluster_0_mtu82",
+    "sw_dir_cluster_0_mtu83",
+    "sw_dir_cluster_0_mtu84",
+    "sw_dir_cluster_0_mtu85",
+    "sw_dir_cluster_0_mtu86",
+    "sw_dir_cluster_0_mtu87",
+    "sw_dir_cluster_0_mtu88",
+    "sw_dir_cluster_0_mtu89",
+    "sw_dir_cluster_0_mtu90",
+    "sw_dir_cluster_0_mtu91",
+    "sw_dir_cluster_0_mtu92",
+    "sw_dir_cluster_0_mtu93",
+    "sw_dir_cluster_0_mtu94",
+    "sw_dir_cluster_0_mtu95",
+    "sw_dir_cluster_1_mtu00",
+    "sw_dir_cluster_1_mtu01",
+    "sw_dir_cluster_1_mtu02",
+    "sw_dir_cluster_1_mtu03",
+    "sw_dir_cluster_1_mtu04",
+    "sw_dir_cluster_1_mtu05",
+    "sw_dir_cluster_1_mtu06",
+    "sw_dir_cluster_1_mtu07",
+    "sw_dir_cluster_1_mtu08",
+    "sw_dir_cluster_1_mtu09",
+    "sw_dir_cluster_1_mtu10",
+    "sw_dir_cluster_1_mtu11",
+    "sw_dir_cluster_1_mtu12",
+    "sw_dir_cluster_1_mtu13",
+    "sw_dir_cluster_1_mtu14",
+    "sw_dir_cluster_1_mtu15",
+    "sw_dir_cluster_1_mtu16",
+    "sw_dir_cluster_1_mtu17",
+    "sw_dir_cluster_1_mtu18",
+    "sw_dir_cluster_1_mtu19",
+    "sw_dir_cluster_1_mtu20",
+    "sw_dir_cluster_1_mtu21",
+    "sw_dir_cluster_1_mtu22",
+    "sw_dir_cluster_1_mtu23",
+    "sw_dir_cluster_1_mtu24",
+    "sw_dir_cluster_1_mtu25",
+    "sw_dir_cluster_1_mtu26",
+    "sw_dir_cluster_1_mtu27",
+    "sw_dir_cluster_1_mtu28",
+    "sw_dir_cluster_1_mtu29",
+    "sw_dir_cluster_1_mtu30",
+    "sw_dir_cluster_1_mtu31",
+    "sw_dir_cluster_1_mtu32",
+    "sw_dir_cluster_1_mtu33",
+    "sw_dir_cluster_1_mtu34",
+    "sw_dir_cluster_1_mtu35",
+    "sw_dir_cluster_1_mtu36",
+    "sw_dir_cluster_1_mtu37",
+    "sw_dir_cluster_1_mtu38",
+    "sw_dir_cluster_1_mtu39",
+    "sw_dir_cluster_1_mtu40",
+    "sw_dir_cluster_1_mtu41",
+    "sw_dir_cluster_1_mtu42",
+    "sw_dir_cluster_1_mtu43",
+    "sw_dir_cluster_1_mtu44",
+    "sw_dir_cluster_1_mtu45",
+    "sw_dir_cluster_1_mtu46",
+    "sw_dir_cluster_1_mtu47",
+    "sw_dir_cluster_1_mtu48",
+    "sw_dir_cluster_1_mtu49",
+    "sw_dir_cluster_1_mtu50",
+    "sw_dir_cluster_1_mtu51",
+    "sw_dir_cluster_1_mtu52",
+    "sw_dir_cluster_1_mtu53",
+    "sw_dir_cluster_1_mtu54",
+    "sw_dir_cluster_1_mtu55",
+    "sw_dir_cluster_1_mtu56",
+    "sw_dir_cluster_1_mtu57",
+    "sw_dir_cluster_1_mtu58",
+    "sw_dir_cluster_1_mtu59",
+    "sw_dir_cluster_1_mtu60",
+    "sw_dir_cluster_1_mtu61",
+    "sw_dir_cluster_1_mtu62",
+    "sw_dir_cluster_1_mtu63",
+    "sw_dir_cluster_1_mtu64",
+    "sw_dir_cluster_1_mtu65",
+    "sw_dir_cluster_1_mtu66",
+    "sw_dir_cluster_1_mtu67",
+    "sw_dir_cluster_1_mtu68",
+    "sw_dir_cluster_1_mtu69",
+    "sw_dir_cluster_1_mtu70",
+    "sw_dir_cluster_1_mtu71",
+    "sw_dir_cluster_1_mtu72",
+    "sw_dir_cluster_1_mtu73",
+    "sw_dir_cluster_1_mtu74",
+    "sw_dir_cluster_1_mtu75",
+    "sw_dir_cluster_1_mtu76",
+    "sw_dir_cluster_1_mtu77",
+    "sw_dir_cluster_1_mtu78",
+    "sw_dir_cluster_1_mtu79",
+    "sw_dir_cluster_1_mtu80",
+    "sw_dir_cluster_1_mtu81",
+    "sw_dir_cluster_1_mtu82",
+    "sw_dir_cluster_1_mtu83",
+    "sw_dir_cluster_1_mtu84",
+    "sw_dir_cluster_1_mtu85",
+    "sw_dir_cluster_1_mtu86",
+    "sw_dir_cluster_1_mtu87",
+    "sw_dir_cluster_1_mtu88",
+    "sw_dir_cluster_1_mtu89",
+    "sw_dir_cluster_1_mtu90",
+    "sw_dir_cluster_1_mtu91",
+    "sw_dir_cluster_1_mtu92",
+    "sw_dir_cluster_1_mtu93",
+    "sw_dir_cluster_1_mtu94",
+    "sw_dir_cluster_1_mtu95",
+    "sw_dir_cluster_2_mtu00",
+    "sw_dir_cluster_2_mtu01",
+    "sw_dir_cluster_2_mtu02",
+    "sw_dir_cluster_2_mtu03",
+    "sw_dir_cluster_2_mtu04",
+    "sw_dir_cluster_2_mtu05",
+    "sw_dir_cluster_2_mtu06",
+    "sw_dir_cluster_2_mtu07",
+    "sw_dir_cluster_2_mtu08",
+    "sw_dir_cluster_2_mtu09",
+    "sw_dir_cluster_2_mtu10",
+    "sw_dir_cluster_2_mtu11",
+    "sw_dir_cluster_2_mtu12",
+    "sw_dir_cluster_2_mtu13",
+    "sw_dir_cluster_2_mtu14",
+    "sw_dir_cluster_2_mtu15",
+    "sw_dir_cluster_2_mtu16",
+    "sw_dir_cluster_2_mtu17",
+    "sw_dir_cluster_2_mtu18",
+    "sw_dir_cluster_2_mtu19",
+    "sw_dir_cluster_2_mtu20",
+    "sw_dir_cluster_2_mtu21",
+    "sw_dir_cluster_2_mtu22",
+    "sw_dir_cluster_2_mtu23",
+    "sw_dir_cluster_2_mtu24",
+    "sw_dir_cluster_2_mtu25",
+    "sw_dir_cluster_2_mtu26",
+    "sw_dir_cluster_2_mtu27",
+    "sw_dir_cluster_2_mtu28",
+    "sw_dir_cluster_2_mtu29",
+    "sw_dir_cluster_2_mtu30",
+    "sw_dir_cluster_2_mtu31",
+    "sw_dir_cluster_2_mtu32",
+    "sw_dir_cluster_2_mtu33",
+    "sw_dir_cluster_2_mtu34",
+    "sw_dir_cluster_2_mtu35",
+    "sw_dir_cluster_2_mtu36",
+    "sw_dir_cluster_2_mtu37",
+    "sw_dir_cluster_2_mtu38",
+    "sw_dir_cluster_2_mtu39",
+    "sw_dir_cluster_2_mtu40",
+    "sw_dir_cluster_2_mtu41",
+    "sw_dir_cluster_2_mtu42",
+    "sw_dir_cluster_2_mtu43",
+    "sw_dir_cluster_2_mtu44",
+    "sw_dir_cluster_2_mtu45",
+    "sw_dir_cluster_2_mtu46",
+    "sw_dir_cluster_2_mtu47",
+    "sw_dir_cluster_2_mtu48",
+    "sw_dir_cluster_2_mtu49",
+    "sw_dir_cluster_2_mtu50",
+    "sw_dir_cluster_2_mtu51",
+    "sw_dir_cluster_2_mtu52",
+    "sw_dir_cluster_2_mtu53",
+    "sw_dir_cluster_2_mtu54",
+    "sw_dir_cluster_2_mtu55",
+    "sw_dir_cluster_2_mtu56",
+    "sw_dir_cluster_2_mtu57",
+    "sw_dir_cluster_2_mtu58",
+    "sw_dir_cluster_2_mtu59",
+    "sw_dir_cluster_2_mtu60",
+    "sw_dir_cluster_2_mtu61",
+    "sw_dir_cluster_2_mtu62",
+    "sw_dir_cluster_2_mtu63",
+    "sw_dir_cluster_2_mtu64",
+    "sw_dir_cluster_2_mtu65",
+    "sw_dir_cluster_2_mtu66",
+    "sw_dir_cluster_2_mtu67",
+    "sw_dir_cluster_2_mtu68",
+    "sw_dir_cluster_2_mtu69",
+    "sw_dir_cluster_2_mtu70",
+    "sw_dir_cluster_2_mtu71",
+    "sw_dir_cluster_2_mtu72",
+    "sw_dir_cluster_2_mtu73",
+    "sw_dir_cluster_2_mtu74",
+    "sw_dir_cluster_2_mtu75",
+    "sw_dir_cluster_2_mtu76",
+    "sw_dir_cluster_2_mtu77",
+    "sw_dir_cluster_2_mtu78",
+    "sw_dir_cluster_2_mtu79",
+    "sw_dir_cluster_2_mtu80",
+    "sw_dir_cluster_2_mtu81",
+    "sw_dir_cluster_2_mtu82",
+    "sw_dir_cluster_2_mtu83",
+    "sw_dir_cluster_2_mtu84",
+    "sw_dir_cluster_2_mtu85",
+    "sw_dir_cluster_2_mtu86",
+    "sw_dir_cluster_2_mtu87",
+    "sw_dir_cluster_2_mtu88",
+    "sw_dir_cluster_2_mtu89",
+    "sw_dir_cluster_2_mtu90",
+    "sw_dir_cluster_2_mtu91",
+    "sw_dir_cluster_2_mtu92",
+    "sw_dir_cluster_2_mtu93",
+    "sw_dir_cluster_2_mtu94",
+    "sw_dir_cluster_2_mtu95",
+    "sw_dir_cluster_3_mtu00",
+    "sw_dir_cluster_3_mtu01",
+    "sw_dir_cluster_3_mtu02",
+    "sw_dir_cluster_3_mtu03",
+    "sw_dir_cluster_3_mtu04",
+    "sw_dir_cluster_3_mtu05",
+    "sw_dir_cluster_3_mtu06",
+    "sw_dir_cluster_3_mtu07",
+    "sw_dir_cluster_3_mtu08",
+    "sw_dir_cluster_3_mtu09",
+    "sw_dir_cluster_3_mtu10",
+    "sw_dir_cluster_3_mtu11",
+    "sw_dir_cluster_3_mtu12",
+    "sw_dir_cluster_3_mtu13",
+    "sw_dir_cluster_3_mtu14",
+    "sw_dir_cluster_3_mtu15",
+    "sw_dir_cluster_3_mtu16",
+    "sw_dir_cluster_3_mtu17",
+    "sw_dir_cluster_3_mtu18",
+    "sw_dir_cluster_3_mtu19",
+    "sw_dir_cluster_3_mtu20",
+    "sw_dir_cluster_3_mtu21",
+    "sw_dir_cluster_3_mtu22",
+    "sw_dir_cluster_3_mtu23",
+    "sw_dir_cluster_3_mtu24",
+    "sw_dir_cluster_3_mtu25",
+    "sw_dir_cluster_3_mtu26",
+    "sw_dir_cluster_3_mtu27",
+    "sw_dir_cluster_3_mtu28",
+    "sw_dir_cluster_3_mtu29",
+    "sw_dir_cluster_3_mtu30",
+    "sw_dir_cluster_3_mtu31",
+    "sw_dir_cluster_3_mtu32",
+    "sw_dir_cluster_3_mtu33",
+    "sw_dir_cluster_3_mtu34",
+    "sw_dir_cluster_3_mtu35",
+    "sw_dir_cluster_3_mtu36",
+    "sw_dir_cluster_3_mtu37",
+    "sw_dir_cluster_3_mtu38",
+    "sw_dir_cluster_3_mtu39",
+    "sw_dir_cluster_3_mtu40",
+    "sw_dir_cluster_3_mtu41",
+    "sw_dir_cluster_3_mtu42",
+    "sw_dir_cluster_3_mtu43",
+    "sw_dir_cluster_3_mtu44",
+    "sw_dir_cluster_3_mtu45",
+    "sw_dir_cluster_3_mtu46",
+    "sw_dir_cluster_3_mtu47",
+    "sw_dir_cluster_3_mtu48",
+    "sw_dir_cluster_3_mtu49",
+    "sw_dir_cluster_3_mtu50",
+    "sw_dir_cluster_3_mtu51",
+    "sw_dir_cluster_3_mtu52",
+    "sw_dir_cluster_3_mtu53",
+    "sw_dir_cluster_3_mtu54",
+    "sw_dir_cluster_3_mtu55",
+    "sw_dir_cluster_3_mtu56",
+    "sw_dir_cluster_3_mtu57",
+    "sw_dir_cluster_3_mtu58",
+    "sw_dir_cluster_3_mtu59",
+    "sw_dir_cluster_3_mtu60",
+    "sw_dir_cluster_3_mtu61",
+    "sw_dir_cluster_3_mtu62",
+    "sw_dir_cluster_3_mtu63",
+    "sw_dir_cluster_3_mtu64",
+    "sw_dir_cluster_3_mtu65",
+    "sw_dir_cluster_3_mtu66",
+    "sw_dir_cluster_3_mtu67",
+    "sw_dir_cluster_3_mtu68",
+    "sw_dir_cluster_3_mtu69",
+    "sw_dir_cluster_3_mtu70",
+    "sw_dir_cluster_3_mtu71",
+    "sw_dir_cluster_3_mtu72",
+    "sw_dir_cluster_3_mtu73",
+    "sw_dir_cluster_3_mtu74",
+    "sw_dir_cluster_3_mtu75",
+    "sw_dir_cluster_3_mtu76",
+    "sw_dir_cluster_3_mtu77",
+    "sw_dir_cluster_3_mtu78",
+    "sw_dir_cluster_3_mtu79",
+    "sw_dir_cluster_3_mtu80",
+    "sw_dir_cluster_3_mtu81",
+    "sw_dir_cluster_3_mtu82",
+    "sw_dir_cluster_3_mtu83",
+    "sw_dir_cluster_3_mtu84",
+    "sw_dir_cluster_3_mtu85",
+    "sw_dir_cluster_3_mtu86",
+    "sw_dir_cluster_3_mtu87",
+    "sw_dir_cluster_3_mtu88",
+    "sw_dir_cluster_3_mtu89",
+    "sw_dir_cluster_3_mtu90",
+    "sw_dir_cluster_3_mtu91",
+    "sw_dir_cluster_3_mtu92",
+    "sw_dir_cluster_3_mtu93",
+    "sw_dir_cluster_3_mtu94",
+    "sw_dir_cluster_3_mtu95",
+    "sw_dir_cluster_4_mtu00",
+    "sw_dir_cluster_4_mtu01",
+    "sw_dir_cluster_4_mtu02",
+    "sw_dir_cluster_4_mtu03",
+    "sw_dir_cluster_4_mtu04",
+    "sw_dir_cluster_4_mtu05",
+    "sw_dir_cluster_4_mtu06",
+    "sw_dir_cluster_4_mtu07",
+    "sw_dir_cluster_4_mtu08",
+    "sw_dir_cluster_4_mtu09",
+    "sw_dir_cluster_4_mtu10",
+    "sw_dir_cluster_4_mtu11",
+    "sw_dir_cluster_4_mtu12",
+    "sw_dir_cluster_4_mtu13",
+    "sw_dir_cluster_4_mtu14",
+    "sw_dir_cluster_4_mtu15",
+    "sw_dir_cluster_4_mtu16",
+    "sw_dir_cluster_4_mtu17",
+    "sw_dir_cluster_4_mtu18",
+    "sw_dir_cluster_4_mtu19",
+    "sw_dir_cluster_4_mtu20",
+    "sw_dir_cluster_4_mtu21",
+    "sw_dir_cluster_4_mtu22",
+    "sw_dir_cluster_4_mtu23",
+    "sw_dir_cluster_4_mtu24",
+    "sw_dir_cluster_4_mtu25",
+    "sw_dir_cluster_4_mtu26",
+    "sw_dir_cluster_4_mtu27",
+    "sw_dir_cluster_4_mtu28",
+    "sw_dir_cluster_4_mtu29",
+    "sw_dir_cluster_4_mtu30",
+    "sw_dir_cluster_4_mtu31",
+    "sw_dir_cluster_4_mtu32",
+    "sw_dir_cluster_4_mtu33",
+    "sw_dir_cluster_4_mtu34",
+    "sw_dir_cluster_4_mtu35",
+    "sw_dir_cluster_4_mtu36",
+    "sw_dir_cluster_4_mtu37",
+    "sw_dir_cluster_4_mtu38",
+    "sw_dir_cluster_4_mtu39",
+    "sw_dir_cluster_4_mtu40",
+    "sw_dir_cluster_4_mtu41",
+    "sw_dir_cluster_4_mtu42",
+    "sw_dir_cluster_4_mtu43",
+    "sw_dir_cluster_4_mtu44",
+    "sw_dir_cluster_4_mtu45",
+    "sw_dir_cluster_4_mtu46",
+    "sw_dir_cluster_4_mtu47",
+    "sw_dir_cluster_4_mtu48",
+    "sw_dir_cluster_4_mtu49",
+    "sw_dir_cluster_4_mtu50",
+    "sw_dir_cluster_4_mtu51",
+    "sw_dir_cluster_4_mtu52",
+    "sw_dir_cluster_4_mtu53",
+    "sw_dir_cluster_4_mtu54",
+    "sw_dir_cluster_4_mtu55",
+    "sw_dir_cluster_4_mtu56",
+    "sw_dir_cluster_4_mtu57",
+    "sw_dir_cluster_4_mtu58",
+    "sw_dir_cluster_4_mtu59",
+    "sw_dir_cluster_4_mtu60",
+    "sw_dir_cluster_4_mtu61",
+    "sw_dir_cluster_4_mtu62",
+    "sw_dir_cluster_4_mtu63",
+    "sw_dir_cluster_4_mtu64",
+    "sw_dir_cluster_4_mtu65",
+    "sw_dir_cluster_4_mtu66",
+    "sw_dir_cluster_4_mtu67",
+    "sw_dir_cluster_4_mtu68",
+    "sw_dir_cluster_4_mtu69",
+    "sw_dir_cluster_4_mtu70",
+    "sw_dir_cluster_4_mtu71",
+    "sw_dir_cluster_4_mtu72",
+    "sw_dir_cluster_4_mtu73",
+    "sw_dir_cluster_4_mtu74",
+    "sw_dir_cluster_4_mtu75",
+    "sw_dir_cluster_4_mtu76",
+    "sw_dir_cluster_4_mtu77",
+    "sw_dir_cluster_4_mtu78",
+    "sw_dir_cluster_4_mtu79",
+    "sw_dir_cluster_4_mtu80",
+    "sw_dir_cluster_4_mtu81",
+    "sw_dir_cluster_4_mtu82",
+    "sw_dir_cluster_4_mtu83",
+    "sw_dir_cluster_4_mtu84",
+    "sw_dir_cluster_4_mtu85",
+    "sw_dir_cluster_4_mtu86",
+    "sw_dir_cluster_4_mtu87",
+    "sw_dir_cluster_4_mtu88",
+    "sw_dir_cluster_4_mtu89",
+    "sw_dir_cluster_4_mtu90",
+    "sw_dir_cluster_4_mtu91",
+    "sw_dir_cluster_4_mtu92",
+    "sw_dir_cluster_4_mtu93",
+    "sw_dir_cluster_4_mtu94",
+    "sw_dir_cluster_4_mtu95",
+    "load_wa_max_d0",
+    "load_wa_min_d0",
+    "is_15min_market",
+    "weekday_0",
+    "weekday_1",
+    "weekday_2",
+    "weekday_3",
+    "weekday_4",
+    "weekday_5",
+    "weekday_6",
+    "is_holiday",
+    "average_da_price_last_7d"
+  ],
+  "skip_columns": [
+    "price_d1_mtu_00",
+    "price_d1_mtu_01",
+    "price_d1_mtu_02",
+    "price_d1_mtu_03",
+    "price_d1_mtu_04",
+    "price_d1_mtu_05",
+    "price_d1_mtu_06",
+    "price_d1_mtu_07",
+    "price_d1_mtu_08",
+    "price_d1_mtu_09",
+    "price_d1_mtu_10",
+    "price_d1_mtu_11",
+    "price_d1_mtu_12",
+    "price_d1_mtu_13",
+    "price_d1_mtu_14",
+    "price_d1_mtu_15",
+    "price_d1_mtu_16",
+    "price_d1_mtu_17",
+    "price_d1_mtu_18",
+    "price_d1_mtu_19",
+    "price_d1_mtu_20",
+    "price_d1_mtu_21",
+    "price_d1_mtu_22",
+    "price_d1_mtu_23",
+    "price_d1_mtu_24",
+    "price_d1_mtu_25",
+    "price_d1_mtu_26",
+    "price_d1_mtu_27",
+    "price_d1_mtu_28",
+    "price_d1_mtu_29",
+    "price_d1_mtu_30",
+    "price_d1_mtu_31",
+    "price_d1_mtu_32",
+    "price_d1_mtu_33",
+    "price_d1_mtu_34",
+    "price_d1_mtu_35",
+    "price_d1_mtu_36",
+    "price_d1_mtu_37",
+    "price_d1_mtu_38",
+    "price_d1_mtu_39",
+    "price_d1_mtu_40",
+    "price_d1_mtu_41",
+    "price_d1_mtu_42",
+    "price_d1_mtu_43",
+    "price_d1_mtu_44",
+    "price_d1_mtu_45",
+    "price_d1_mtu_46",
+    "price_d1_mtu_47",
+    "price_d1_mtu_48",
+    "price_d1_mtu_49",
+    "price_d1_mtu_50",
+    "price_d1_mtu_51",
+    "price_d1_mtu_52",
+    "price_d1_mtu_53",
+    "price_d1_mtu_54",
+    "price_d1_mtu_55",
+    "price_d1_mtu_56",
+    "price_d1_mtu_57",
+    "price_d1_mtu_58",
+    "price_d1_mtu_59",
+    "price_d1_mtu_60",
+    "price_d1_mtu_61",
+    "price_d1_mtu_62",
+    "price_d1_mtu_63",
+    "price_d1_mtu_64",
+    "price_d1_mtu_65",
+    "price_d1_mtu_66",
+    "price_d1_mtu_67",
+    "price_d1_mtu_68",
+    "price_d1_mtu_69",
+    "price_d1_mtu_70",
+    "price_d1_mtu_71",
+    "price_d1_mtu_72",
+    "price_d1_mtu_73",
+    "price_d1_mtu_74",
+    "price_d1_mtu_75",
+    "price_d1_mtu_76",
+    "price_d1_mtu_77",
+    "price_d1_mtu_78",
+    "price_d1_mtu_79",
+    "price_d1_mtu_80",
+    "price_d1_mtu_81",
+    "price_d1_mtu_82",
+    "price_d1_mtu_83",
+    "price_d1_mtu_84",
+    "price_d1_mtu_85",
+    "price_d1_mtu_86",
+    "price_d1_mtu_87",
+    "price_d1_mtu_88",
+    "price_d1_mtu_89",
+    "price_d1_mtu_90",
+    "price_d1_mtu_91",
+    "price_d1_mtu_92",
+    "price_d1_mtu_93",
+    "price_d1_mtu_94",
+    "price_d1_mtu_95",
+    "price_d2_mtu_00",
+    "price_d2_mtu_01",
+    "price_d2_mtu_02",
+    "price_d2_mtu_03",
+    "price_d2_mtu_04",
+    "price_d2_mtu_05",
+    "price_d2_mtu_06",
+    "price_d2_mtu_07",
+    "price_d2_mtu_08",
+    "price_d2_mtu_09",
+    "price_d2_mtu_10",
+    "price_d2_mtu_11",
+    "price_d2_mtu_12",
+    "price_d2_mtu_13",
+    "price_d2_mtu_14",
+    "price_d2_mtu_15",
+    "price_d2_mtu_16",
+    "price_d2_mtu_17",
+    "price_d2_mtu_18",
+    "price_d2_mtu_19",
+    "price_d2_mtu_20",
+    "price_d2_mtu_21",
+    "price_d2_mtu_22",
+    "price_d2_mtu_23",
+    "price_d2_mtu_24",
+    "price_d2_mtu_25",
+    "price_d2_mtu_26",
+    "price_d2_mtu_27",
+    "price_d2_mtu_28",
+    "price_d2_mtu_29",
+    "price_d2_mtu_30",
+    "price_d2_mtu_31",
+    "price_d2_mtu_32",
+    "price_d2_mtu_33",
+    "price_d2_mtu_34",
+    "price_d2_mtu_35",
+    "price_d2_mtu_36",
+    "price_d2_mtu_37",
+    "price_d2_mtu_38",
+    "price_d2_mtu_39",
+    "price_d2_mtu_40",
+    "price_d2_mtu_41",
+    "price_d2_mtu_42",
+    "price_d2_mtu_43",
+    "price_d2_mtu_44",
+    "price_d2_mtu_45",
+    "price_d2_mtu_46",
+    "price_d2_mtu_47",
+    "price_d2_mtu_48",
+    "price_d2_mtu_49",
+    "price_d2_mtu_50",
+    "price_d2_mtu_51",
+    "price_d2_mtu_52",
+    "price_d2_mtu_53",
+    "price_d2_mtu_54",
+    "price_d2_mtu_55",
+    "price_d2_mtu_56",
+    "price_d2_mtu_57",
+    "price_d2_mtu_58",
+    "price_d2_mtu_59",
+    "price_d2_mtu_60",
+    "price_d2_mtu_61",
+    "price_d2_mtu_62",
+    "price_d2_mtu_63",
+    "price_d2_mtu_64",
+    "price_d2_mtu_65",
+    "price_d2_mtu_66",
+    "price_d2_mtu_67",
+    "price_d2_mtu_68",
+    "price_d2_mtu_69",
+    "price_d2_mtu_70",
+    "price_d2_mtu_71",
+    "price_d2_mtu_72",
+    "price_d2_mtu_73",
+    "price_d2_mtu_74",
+    "price_d2_mtu_75",
+    "price_d2_mtu_76",
+    "price_d2_mtu_77",
+    "price_d2_mtu_78",
+    "price_d2_mtu_79",
+    "price_d2_mtu_80",
+    "price_d2_mtu_81",
+    "price_d2_mtu_82",
+    "price_d2_mtu_83",
+    "price_d2_mtu_84",
+    "price_d2_mtu_85",
+    "price_d2_mtu_86",
+    "price_d2_mtu_87",
+    "price_d2_mtu_88",
+    "price_d2_mtu_89",
+    "price_d2_mtu_90",
+    "price_d2_mtu_91",
+    "price_d2_mtu_92",
+    "price_d2_mtu_93",
+    "price_d2_mtu_94",
+    "price_d2_mtu_95",
+    "price_d7_mtu_00",
+    "price_d7_mtu_01",
+    "price_d7_mtu_02",
+    "price_d7_mtu_03",
+    "price_d7_mtu_04",
+    "price_d7_mtu_05",
+    "price_d7_mtu_06",
+    "price_d7_mtu_07",
+    "price_d7_mtu_08",
+    "price_d7_mtu_09",
+    "price_d7_mtu_10",
+    "price_d7_mtu_11",
+    "price_d7_mtu_12",
+    "price_d7_mtu_13",
+    "price_d7_mtu_14",
+    "price_d7_mtu_15",
+    "price_d7_mtu_16",
+    "price_d7_mtu_17",
+    "price_d7_mtu_18",
+    "price_d7_mtu_19",
+    "price_d7_mtu_20",
+    "price_d7_mtu_21",
+    "price_d7_mtu_22",
+    "price_d7_mtu_23",
+    "price_d7_mtu_24",
+    "price_d7_mtu_25",
+    "price_d7_mtu_26",
+    "price_d7_mtu_27",
+    "price_d7_mtu_28",
+    "price_d7_mtu_29",
+    "price_d7_mtu_30",
+    "price_d7_mtu_31",
+    "price_d7_mtu_32",
+    "price_d7_mtu_33",
+    "price_d7_mtu_34",
+    "price_d7_mtu_35",
+    "price_d7_mtu_36",
+    "price_d7_mtu_37",
+    "price_d7_mtu_38",
+    "price_d7_mtu_39",
+    "price_d7_mtu_40",
+    "price_d7_mtu_41",
+    "price_d7_mtu_42",
+    "price_d7_mtu_43",
+    "price_d7_mtu_44",
+    "price_d7_mtu_45",
+    "price_d7_mtu_46",
+    "price_d7_mtu_47",
+    "price_d7_mtu_48",
+    "price_d7_mtu_49",
+    "price_d7_mtu_50",
+    "price_d7_mtu_51",
+    "price_d7_mtu_52",
+    "price_d7_mtu_53",
+    "price_d7_mtu_54",
+    "price_d7_mtu_55",
+    "price_d7_mtu_56",
+    "price_d7_mtu_57",
+    "price_d7_mtu_58",
+    "price_d7_mtu_59",
+    "price_d7_mtu_60",
+    "price_d7_mtu_61",
+    "price_d7_mtu_62",
+    "price_d7_mtu_63",
+    "price_d7_mtu_64",
+    "price_d7_mtu_65",
+    "price_d7_mtu_66",
+    "price_d7_mtu_67",
+    "price_d7_mtu_68",
+    "price_d7_mtu_69",
+    "price_d7_mtu_70",
+    "price_d7_mtu_71",
+    "price_d7_mtu_72",
+    "price_d7_mtu_73",
+    "price_d7_mtu_74",
+    "price_d7_mtu_75",
+    "price_d7_mtu_76",
+    "price_d7_mtu_77",
+    "price_d7_mtu_78",
+    "price_d7_mtu_79",
+    "price_d7_mtu_80",
+    "price_d7_mtu_81",
+    "price_d7_mtu_82",
+    "price_d7_mtu_83",
+    "price_d7_mtu_84",
+    "price_d7_mtu_85",
+    "price_d7_mtu_86",
+    "price_d7_mtu_87",
+    "price_d7_mtu_88",
+    "price_d7_mtu_89",
+    "price_d7_mtu_90",
+    "price_d7_mtu_91",
+    "price_d7_mtu_92",
+    "price_d7_mtu_93",
+    "price_d7_mtu_94",
+    "price_d7_mtu_95",
+    "average_da_price_last_7d"
+  ],
+  "scaler": {
+    "wind_speed_cluster_0_h00": [
+      "robust",
+      3.586514050410492,
+      1.667601047996672
+    ],
+    "wind_speed_cluster_0_h01": [
+      "robust",
+      3.560810544988067,
+      1.6984501496856232
+    ],
+    "wind_speed_cluster_0_h02": [
+      "robust",
+      3.5772958122711964,
+      1.7552438766583405
+    ],
+    "wind_speed_cluster_0_h03": [
+      "robust",
+      3.6221239127126608,
+      1.7535706933863577
+    ],
+    "wind_speed_cluster_0_h04": [
+      "robust",
+      3.6846608125867606,
+      1.76566849581803
+    ],
+    "wind_speed_cluster_0_h05": [
+      "robust",
+      3.6310860075619553,
+      1.771161204971589
+    ],
+    "wind_speed_cluster_0_h06": [
+      "robust",
+      3.66585628941162,
+      1.7721446937435237
+    ],
+    "wind_speed_cluster_0_h07": [
+      "robust",
+      3.7402417697672004,
+      1.8022905822507482
+    ],
+    "wind_speed_cluster_0_h08": [
+      "robust",
+      3.880837712343466,
+      1.9298177452180914
+    ],
+    "wind_speed_cluster_0_h09": [
+      "robust",
+      4.047021650255433,
+      2.0037946022069386
+    ],
+    "wind_speed_cluster_0_h10": [
+      "robust",
+      4.178499204527942,
+      2.086377809897955
+    ],
+    "wind_speed_cluster_0_h11": [
+      "robust",
+      4.179947507245979,
+      2.0540094961898046
+    ],
+    "wind_speed_cluster_0_h12": [
+      "robust",
+      4.088687158348932,
+      2.0471126431206224
+    ],
+    "wind_speed_cluster_0_h13": [
+      "robust",
+      4.22791194829526,
+      2.0901692727542596
+    ],
+    "wind_speed_cluster_0_h14": [
+      "robust",
+      4.318452543081031,
+      2.147604385565809
+    ],
+    "wind_speed_cluster_0_h15": [
+      "robust",
+      4.340559503215513,
+      2.0710623250640863
+    ],
+    "wind_speed_cluster_0_h16": [
+      "robust",
+      4.194310810695921,
+      2.0623736093498817
+    ],
+    "wind_speed_cluster_0_h17": [
+      "robust",
+      4.074439498584077,
+      1.98222950587463
+    ],
+    "wind_speed_cluster_0_h18": [
+      "robust",
+      3.9953154208831574,
+      1.9644685431398923
+    ],
+    "wind_speed_cluster_0_h19": [
+      "robust",
+      3.869856613054325,
+      1.9253194587884137
+    ],
+    "wind_speed_cluster_0_h20": [
+      "robust",
+      3.7483894844982446,
+      1.8425796338235974
+    ],
+    "wind_speed_cluster_0_h21": [
+      "robust",
+      3.7013311465876404,
+      1.7653853989048394
+    ],
+    "wind_speed_cluster_0_h22": [
+      "robust",
+      3.698823482214375,
+      1.7549285312531917
+    ],
+    "wind_speed_cluster_0_h23": [
+      "robust",
+      3.634427920014497,
+      1.7053260068370517
+    ],
+    "wind_speed_cluster_1_h00": [
+      "robust",
+      3.066381088481774,
+      1.4672038784745147
+    ],
+    "wind_speed_cluster_1_h01": [
+      "robust",
+      3.082518731101155,
+      1.5410684288362428
+    ],
+    "wind_speed_cluster_1_h02": [
+      "robust",
+      3.104949969426531,
+      1.5137990108380548
+    ],
+    "wind_speed_cluster_1_h03": [
+      "robust",
+      3.074824643837508,
+      1.5132629147776724
+    ],
+    "wind_speed_cluster_1_h04": [
+      "robust",
+      3.125868536255,
+      1.525359990789611
+    ],
+    "wind_speed_cluster_1_h05": [
+      "robust",
+      3.137536704997018,
+      1.5382907717977208
+    ],
+    "wind_speed_cluster_1_h06": [
+      "robust",
+      3.169138710558383,
+      1.5419972571205753
+    ],
+    "wind_speed_cluster_1_h07": [
+      "robust",
+      3.2825085526157096,
+      1.5545466258016383
+    ],
+    "wind_speed_cluster_1_h08": [
+      "robust",
+      3.3854051553221125,
+      1.6986856571513385
+    ],
+    "wind_speed_cluster_1_h09": [
+      "robust",
+      3.511086443091738,
+      1.8267270988658881
+    ],
+    "wind_speed_cluster_1_h10": [
+      "robust",
+      3.58116412921558,
+      1.817440015697507
+    ],
+    "wind_speed_cluster_1_h11": [
+      "robust",
+      3.598451323689452,
+      1.713228268403985
+    ],
+    "wind_speed_cluster_1_h12": [
+      "robust",
+      3.491405805850506,
+      1.614065809538015
+    ],
+    "wind_speed_cluster_1_h13": [
+      "robust",
+      3.6238386694273927,
+      1.6966645821510964
+    ],
+    "wind_speed_cluster_1_h14": [
+      "robust",
+      3.663718343580606,
+      1.702676265361847
+    ],
+    "wind_speed_cluster_1_h15": [
+      "robust",
+      3.6923842879896456,
+      1.7397187604612336
+    ],
+    "wind_speed_cluster_1_h16": [
+      "robust",
+      3.6838122126329855,
+      1.686572641007333
+    ],
+    "wind_speed_cluster_1_h17": [
+      "robust",
+      3.5890059915535533,
+      1.7431413096142108
+    ],
+    "wind_speed_cluster_1_h18": [
+      "robust",
+      3.49631871657391,
+      1.6791913185090903
+    ],
+    "wind_speed_cluster_1_h19": [
+      "robust",
+      3.3498837521144678,
+      1.6148736371926191
+    ],
+    "wind_speed_cluster_1_h20": [
+      "robust",
+      3.115231652795851,
+      1.5476972729240621
+    ],
+    "wind_speed_cluster_1_h21": [
+      "robust",
+      3.1039451622198677,
+      1.5206397700458727
+    ],
+    "wind_speed_cluster_1_h22": [
+      "robust",
+      3.1236399776331005,
+      1.4740081995476582
+    ],
+    "wind_speed_cluster_1_h23": [
+      "robust",
+      3.063165417226095,
+      1.4376582447630448
+    ],
+    "wind_speed_cluster_2_h00": [
+      "robust",
+      2.931960387304996,
+      1.4234022909047124
+    ],
+    "wind_speed_cluster_2_h01": [
+      "robust",
+      2.9464179604040943,
+      1.4341087308127682
+    ],
+    "wind_speed_cluster_2_h02": [
+      "robust",
+      2.932948196321105,
+      1.4712819251110094
+    ],
+    "wind_speed_cluster_2_h03": [
+      "robust",
+      2.9175680675008633,
+      1.4914321848831429
+    ],
+    "wind_speed_cluster_2_h04": [
+      "robust",
+      2.9594449767017457,
+      1.516641215783943
+    ],
+    "wind_speed_cluster_2_h05": [
+      "robust",
+      2.9442686577035024,
+      1.505825338699958
+    ],
+    "wind_speed_cluster_2_h06": [
+      "robust",
+      2.9401334656876674,
+      1.4937310306257274
+    ],
+    "wind_speed_cluster_2_h07": [
+      "robust",
+      3.05682090447937,
+      1.532891706583836
+    ],
+    "wind_speed_cluster_2_h08": [
+      "robust",
+      3.158493295992283,
+      1.6102971662591252
+    ],
+    "wind_speed_cluster_2_h09": [
+      "robust",
+      3.364336181062783,
+      1.7111574256318225
+    ],
+    "wind_speed_cluster_2_h10": [
+      "robust",
+      3.5194573484362794,
+      1.7853404799039974
+    ],
+    "wind_speed_cluster_2_h11": [
+      "robust",
+      3.554855023054694,
+      1.762685710578377
+    ],
+    "wind_speed_cluster_2_h12": [
+      "robust",
+      3.455198737136304,
+      1.7097659272529682
+    ],
+    "wind_speed_cluster_2_h13": [
+      "robust",
+      3.6541090208231335,
+      1.7517281177241966
+    ],
+    "wind_speed_cluster_2_h14": [
+      "robust",
+      3.737901489232144,
+      1.8049686164537244
+    ],
+    "wind_speed_cluster_2_h15": [
+      "robust",
+      3.7786840935183457,
+      1.7729083342817074
+    ],
+    "wind_speed_cluster_2_h16": [
+      "robust",
+      3.7859948830342773,
+      1.8137234711174706
+    ],
+    "wind_speed_cluster_2_h17": [
+      "robust",
+      3.6967043962763,
+      1.790291171309895
+    ],
+    "wind_speed_cluster_2_h18": [
+      "robust",
+      3.5785773401116345,
+      1.7221781801094962
+    ],
+    "wind_speed_cluster_2_h19": [
+      "robust",
+      3.4721891624965604,
+      1.6803991909162148
+    ],
+    "wind_speed_cluster_2_h20": [
+      "robust",
+      3.2641713574501736,
+      1.657577077363089
+    ],
+    "wind_speed_cluster_2_h21": [
+      "robust",
+      3.1961493778403294,
+      1.545703908038752
+    ],
+    "wind_speed_cluster_2_h22": [
+      "robust",
+      3.1230499082499024,
+      1.4763118276870935
+    ],
+    "wind_speed_cluster_2_h23": [
+      "robust",
+      3.0507987369305374,
+      1.4237156610639876
+    ],
+    "wind_speed_cluster_3_h00": [
+      "robust",
+      1.71534572681409,
+      0.8622019230841875
+    ],
+    "wind_speed_cluster_3_h01": [
+      "robust",
+      1.726970534445874,
+      0.8661993841060589
+    ],
+    "wind_speed_cluster_3_h02": [
+      "robust",
+      1.6982351744233959,
+      0.8786955996055885
+    ],
+    "wind_speed_cluster_3_h03": [
+      "robust",
+      1.693068003349903,
+      0.8946828295756224
+    ],
+    "wind_speed_cluster_3_h04": [
+      "robust",
+      1.6817846448999425,
+      0.8997220158076193
+    ],
+    "wind_speed_cluster_3_h05": [
+      "robust",
+      1.6639178387336313,
+      0.8928662250775072
+    ],
+    "wind_speed_cluster_3_h06": [
+      "robust",
+      1.6412549770417806,
+      0.8842769470152725
+    ],
+    "wind_speed_cluster_3_h07": [
+      "robust",
+      1.6890541270222097,
+      0.8917745987095008
+    ],
+    "wind_speed_cluster_3_h08": [
+      "robust",
+      1.7788499162257825,
+      0.9605983271543285
+    ],
+    "wind_speed_cluster_3_h09": [
+      "robust",
+      1.8961369982065719,
+      1.0429603187790857
+    ],
+    "wind_speed_cluster_3_h10": [
+      "robust",
+      2.049220734307122,
+      1.1696268798792668
+    ],
+    "wind_speed_cluster_3_h11": [
+      "robust",
+      2.084800928197148,
+      1.238930755932986
+    ],
+    "wind_speed_cluster_3_h12": [
+      "robust",
+      2.017632281374059,
+      1.159781910591118
+    ],
+    "wind_speed_cluster_3_h13": [
+      "robust",
+      2.160649529341903,
+      1.2502577044549328
+    ],
+    "wind_speed_cluster_3_h14": [
+      "robust",
+      2.249215341269049,
+      1.262583974301211
+    ],
+    "wind_speed_cluster_3_h15": [
+      "robust",
+      2.3132404380177247,
+      1.289505475493038
+    ],
+    "wind_speed_cluster_3_h16": [
+      "robust",
+      2.2988883554219397,
+      1.2844779939561377
+    ],
+    "wind_speed_cluster_3_h17": [
+      "robust",
+      2.226521332505169,
+      1.2190997229852578
+    ],
+    "wind_speed_cluster_3_h18": [
+      "robust",
+      2.1635729824724477,
+      1.088429378761472
+    ],
+    "wind_speed_cluster_3_h19": [
+      "robust",
+      1.9935878264579303,
+      0.993738731131202
+    ],
+    "wind_speed_cluster_3_h20": [
+      "robust",
+      1.9016257432599777,
+      0.9382907036795256
+    ],
+    "wind_speed_cluster_3_h21": [
+      "robust",
+      1.8421751359432044,
+      0.8714159559012709
+    ],
+    "wind_speed_cluster_3_h22": [
+      "robust",
+      1.8378424984133908,
+      0.8409548909108921
+    ],
+    "wind_speed_cluster_3_h23": [
+      "robust",
+      1.7400015742493005,
+      0.8297339268339049
+    ],
+    "wind_speed_cluster_4_h00": [
+      "robust",
+      1.810201219086355,
+      0.8553018059950742
+    ],
+    "wind_speed_cluster_4_h01": [
+      "robust",
+      1.7684695969986621,
+      0.8524747750418099
+    ],
+    "wind_speed_cluster_4_h02": [
+      "robust",
+      1.7420177894825282,
+      0.8679239201251561
+    ],
+    "wind_speed_cluster_4_h03": [
+      "robust",
+      1.72873802752141,
+      0.8510773923038637
+    ],
+    "wind_speed_cluster_4_h04": [
+      "robust",
+      1.7062758600004928,
+      0.85806053714026
+    ],
+    "wind_speed_cluster_4_h05": [
+      "robust",
+      1.6963299136225913,
+      0.8860993818191256
+    ],
+    "wind_speed_cluster_4_h06": [
+      "robust",
+      1.6914736418487188,
+      0.904468448958786
+    ],
+    "wind_speed_cluster_4_h07": [
+      "robust",
+      1.7629465117412684,
+      0.9484009278950072
+    ],
+    "wind_speed_cluster_4_h08": [
+      "robust",
+      1.8694941313306888,
+      1.0753234738166424
+    ],
+    "wind_speed_cluster_4_h09": [
+      "robust",
+      1.9689354395147483,
+      1.1519836980647848
+    ],
+    "wind_speed_cluster_4_h10": [
+      "robust",
+      2.1494644935578604,
+      1.2433506498008369
+    ],
+    "wind_speed_cluster_4_h11": [
+      "robust",
+      2.203125954762954,
+      1.2490901471013967
+    ],
+    "wind_speed_cluster_4_h12": [
+      "robust",
+      2.1177153124748225,
+      1.1561787301100293
+    ],
+    "wind_speed_cluster_4_h13": [
+      "robust",
+      2.3331097592327774,
+      1.2215444566747273
+    ],
+    "wind_speed_cluster_4_h14": [
+      "robust",
+      2.43447167343369,
+      1.2655780114777992
+    ],
+    "wind_speed_cluster_4_h15": [
+      "robust",
+      2.4696515682827336,
+      1.2405845712274106
+    ],
+    "wind_speed_cluster_4_h16": [
+      "robust",
+      2.4663557516221672,
+      1.2489835804487939
+    ],
+    "wind_speed_cluster_4_h17": [
+      "robust",
+      2.4343332339111985,
+      1.2489754722280952
+    ],
+    "wind_speed_cluster_4_h18": [
+      "robust",
+      2.3492829964110866,
+      1.1360396212338901
+    ],
+    "wind_speed_cluster_4_h19": [
+      "robust",
+      2.153679971025641,
+      1.0205315581004812
+    ],
+    "wind_speed_cluster_4_h20": [
+      "robust",
+      2.024934949863507,
+      0.9540227451518297
+    ],
+    "wind_speed_cluster_4_h21": [
+      "robust",
+      1.9601389964050795,
+      0.845862213554973
+    ],
+    "wind_speed_cluster_4_h22": [
+      "robust",
+      1.962886617579799,
+      0.8337846739530359
+    ],
+    "wind_speed_cluster_4_h23": [
+      "robust",
+      1.9201615672875632,
+      0.8449457843812849
+    ],
+    "sw_dif_cluster_0_mtu00": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu01": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu02": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu03": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu04": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu05": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu06": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu07": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu08": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu09": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu10": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu11": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu12": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu13": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu14": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu15": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu16": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu17": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu18": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu19": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu20": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu21": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu22": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu23": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu24": [
+      "minmax",
+      0.0,
+      71.43708767361112
+    ],
+    "sw_dif_cluster_0_mtu25": [
+      "minmax",
+      0.0,
+      71.43708767361112
+    ],
+    "sw_dif_cluster_0_mtu26": [
+      "minmax",
+      0.0,
+      71.43708767361112
+    ],
+    "sw_dif_cluster_0_mtu27": [
+      "minmax",
+      0.0,
+      71.43708767361112
+    ],
+    "sw_dif_cluster_0_mtu28": [
+      "minmax",
+      0.0,
+      114.52543402777775
+    ],
+    "sw_dif_cluster_0_mtu29": [
+      "minmax",
+      0.0,
+      114.52543402777775
+    ],
+    "sw_dif_cluster_0_mtu30": [
+      "minmax",
+      0.0,
+      114.52543402777775
+    ],
+    "sw_dif_cluster_0_mtu31": [
+      "minmax",
+      0.0,
+      114.52543402777775
+    ],
+    "sw_dif_cluster_0_mtu32": [
+      "minmax",
+      0.7750957743326824,
+      170.29396672566727
+    ],
+    "sw_dif_cluster_0_mtu33": [
+      "minmax",
+      0.7750957743326824,
+      170.29396672566727
+    ],
+    "sw_dif_cluster_0_mtu34": [
+      "minmax",
+      0.7750957743326824,
+      170.29396672566727
+    ],
+    "sw_dif_cluster_0_mtu35": [
+      "minmax",
+      0.7750957743326824,
+      170.29396672566727
+    ],
+    "sw_dif_cluster_0_mtu36": [
+      "minmax",
+      11.254176432291667,
+      205.17646592881945
+    ],
+    "sw_dif_cluster_0_mtu37": [
+      "minmax",
+      11.254176432291667,
+      205.17646592881945
+    ],
+    "sw_dif_cluster_0_mtu38": [
+      "minmax",
+      11.254176432291667,
+      205.17646592881945
+    ],
+    "sw_dif_cluster_0_mtu39": [
+      "minmax",
+      11.254176432291667,
+      205.17646592881945
+    ],
+    "sw_dif_cluster_0_mtu40": [
+      "minmax",
+      22.274330376519096,
+      252.94714531792536
+    ],
+    "sw_dif_cluster_0_mtu41": [
+      "minmax",
+      22.274330376519096,
+      252.94714531792536
+    ],
+    "sw_dif_cluster_0_mtu42": [
+      "minmax",
+      22.274330376519096,
+      252.94714531792536
+    ],
+    "sw_dif_cluster_0_mtu43": [
+      "minmax",
+      22.274330376519096,
+      252.94714531792536
+    ],
+    "sw_dif_cluster_0_mtu44": [
+      "minmax",
+      32.598621690538195,
+      265.4524373372396
+    ],
+    "sw_dif_cluster_0_mtu45": [
+      "minmax",
+      32.598621690538195,
+      265.4524373372396
+    ],
+    "sw_dif_cluster_0_mtu46": [
+      "minmax",
+      32.598621690538195,
+      265.4524373372396
+    ],
+    "sw_dif_cluster_0_mtu47": [
+      "minmax",
+      32.598621690538195,
+      265.4524373372396
+    ],
+    "sw_dif_cluster_0_mtu48": [
+      "minmax",
+      33.06053692287869,
+      293.67034849378797
+    ],
+    "sw_dif_cluster_0_mtu49": [
+      "minmax",
+      33.06053692287869,
+      293.67034849378797
+    ],
+    "sw_dif_cluster_0_mtu50": [
+      "minmax",
+      33.06053692287869,
+      293.67034849378797
+    ],
+    "sw_dif_cluster_0_mtu51": [
+      "minmax",
+      33.06053692287869,
+      293.67034849378797
+    ],
+    "sw_dif_cluster_0_mtu52": [
+      "minmax",
+      30.698237779405382,
+      288.10243930392795
+    ],
+    "sw_dif_cluster_0_mtu53": [
+      "minmax",
+      30.698237779405382,
+      288.10243930392795
+    ],
+    "sw_dif_cluster_0_mtu54": [
+      "minmax",
+      30.698237779405382,
+      288.10243930392795
+    ],
+    "sw_dif_cluster_0_mtu55": [
+      "minmax",
+      30.698237779405382,
+      288.10243930392795
+    ],
+    "sw_dif_cluster_0_mtu56": [
+      "minmax",
+      18.490575307210285,
+      319.01232399834527
+    ],
+    "sw_dif_cluster_0_mtu57": [
+      "minmax",
+      18.490575307210285,
+      319.01232399834527
+    ],
+    "sw_dif_cluster_0_mtu58": [
+      "minmax",
+      18.490575307210285,
+      319.01232399834527
+    ],
+    "sw_dif_cluster_0_mtu59": [
+      "minmax",
+      18.490575307210285,
+      319.01232399834527
+    ],
+    "sw_dif_cluster_0_mtu60": [
+      "minmax",
+      5.4142529296875,
+      277.45549533420143
+    ],
+    "sw_dif_cluster_0_mtu61": [
+      "minmax",
+      5.4142529296875,
+      277.45549533420143
+    ],
+    "sw_dif_cluster_0_mtu62": [
+      "minmax",
+      5.4142529296875,
+      277.45549533420143
+    ],
+    "sw_dif_cluster_0_mtu63": [
+      "minmax",
+      5.4142529296875,
+      277.45549533420143
+    ],
+    "sw_dif_cluster_0_mtu64": [
+      "minmax",
+      0.00965517255995,
+      243.9918899663289
+    ],
+    "sw_dif_cluster_0_mtu65": [
+      "minmax",
+      0.00965517255995,
+      243.9918899663289
+    ],
+    "sw_dif_cluster_0_mtu66": [
+      "minmax",
+      0.00965517255995,
+      243.9918899663289
+    ],
+    "sw_dif_cluster_0_mtu67": [
+      "minmax",
+      0.00965517255995,
+      243.9918899663289
+    ],
+    "sw_dif_cluster_0_mtu68": [
+      "minmax",
+      0.0,
+      203.19203125
+    ],
+    "sw_dif_cluster_0_mtu69": [
+      "minmax",
+      0.0,
+      203.19203125
+    ],
+    "sw_dif_cluster_0_mtu70": [
+      "minmax",
+      0.0,
+      203.19203125
+    ],
+    "sw_dif_cluster_0_mtu71": [
+      "minmax",
+      0.0,
+      203.19203125
+    ],
+    "sw_dif_cluster_0_mtu72": [
+      "minmax",
+      0.0,
+      158.1911892361111
+    ],
+    "sw_dif_cluster_0_mtu73": [
+      "minmax",
+      0.0,
+      158.1911892361111
+    ],
+    "sw_dif_cluster_0_mtu74": [
+      "minmax",
+      0.0,
+      158.1911892361111
+    ],
+    "sw_dif_cluster_0_mtu75": [
+      "minmax",
+      0.0,
+      158.1911892361111
+    ],
+    "sw_dif_cluster_0_mtu76": [
+      "minmax",
+      0.0,
+      99.31578559027777
+    ],
+    "sw_dif_cluster_0_mtu77": [
+      "minmax",
+      0.0,
+      99.31578559027777
+    ],
+    "sw_dif_cluster_0_mtu78": [
+      "minmax",
+      0.0,
+      99.31578559027777
+    ],
+    "sw_dif_cluster_0_mtu79": [
+      "minmax",
+      0.0,
+      99.31578559027777
+    ],
+    "sw_dif_cluster_0_mtu80": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu81": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu82": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu83": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu84": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu85": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu86": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu87": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu88": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu89": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu90": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu91": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu92": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu93": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu94": [
+      "zero"
+    ],
+    "sw_dif_cluster_0_mtu95": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu00": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu01": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu02": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu03": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu04": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu05": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu06": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu07": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu08": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu09": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu10": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu11": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu12": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu13": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu14": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu15": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu16": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu17": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu18": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu19": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu20": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu21": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu22": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu23": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu24": [
+      "minmax",
+      0.0,
+      75.55114583333334
+    ],
+    "sw_dif_cluster_1_mtu25": [
+      "minmax",
+      0.0,
+      75.55114583333334
+    ],
+    "sw_dif_cluster_1_mtu26": [
+      "minmax",
+      0.0,
+      75.55114583333334
+    ],
+    "sw_dif_cluster_1_mtu27": [
+      "minmax",
+      0.0,
+      75.55114583333334
+    ],
+    "sw_dif_cluster_1_mtu28": [
+      "minmax",
+      0.0,
+      130.3191753472222
+    ],
+    "sw_dif_cluster_1_mtu29": [
+      "minmax",
+      0.0,
+      130.3191753472222
+    ],
+    "sw_dif_cluster_1_mtu30": [
+      "minmax",
+      0.0,
+      130.3191753472222
+    ],
+    "sw_dif_cluster_1_mtu31": [
+      "minmax",
+      0.0,
+      130.3191753472222
+    ],
+    "sw_dif_cluster_1_mtu32": [
+      "minmax",
+      3.3706816270616318,
+      182.79917514377172
+    ],
+    "sw_dif_cluster_1_mtu33": [
+      "minmax",
+      3.3706816270616318,
+      182.79917514377172
+    ],
+    "sw_dif_cluster_1_mtu34": [
+      "minmax",
+      3.3706816270616318,
+      182.79917514377172
+    ],
+    "sw_dif_cluster_1_mtu35": [
+      "minmax",
+      3.3706816270616318,
+      182.79917514377172
+    ],
+    "sw_dif_cluster_1_mtu36": [
+      "minmax",
+      22.346891547309028,
+      203.1533949110243
+    ],
+    "sw_dif_cluster_1_mtu37": [
+      "minmax",
+      22.346891547309028,
+      203.1533949110243
+    ],
+    "sw_dif_cluster_1_mtu38": [
+      "minmax",
+      22.346891547309028,
+      203.1533949110243
+    ],
+    "sw_dif_cluster_1_mtu39": [
+      "minmax",
+      22.346891547309028,
+      203.1533949110243
+    ],
+    "sw_dif_cluster_1_mtu40": [
+      "minmax",
+      31.03051378038194,
+      230.64748969184026
+    ],
+    "sw_dif_cluster_1_mtu41": [
+      "minmax",
+      31.03051378038194,
+      230.64748969184026
+    ],
+    "sw_dif_cluster_1_mtu42": [
+      "minmax",
+      31.03051378038194,
+      230.64748969184026
+    ],
+    "sw_dif_cluster_1_mtu43": [
+      "minmax",
+      31.03051378038194,
+      230.64748969184026
+    ],
+    "sw_dif_cluster_1_mtu44": [
+      "minmax",
+      42.0035861545139,
+      273.30427842881943
+    ],
+    "sw_dif_cluster_1_mtu45": [
+      "minmax",
+      42.0035861545139,
+      273.30427842881943
+    ],
+    "sw_dif_cluster_1_mtu46": [
+      "minmax",
+      42.0035861545139,
+      273.30427842881943
+    ],
+    "sw_dif_cluster_1_mtu47": [
+      "minmax",
+      42.0035861545139,
+      273.30427842881943
+    ],
+    "sw_dif_cluster_1_mtu48": [
+      "minmax",
+      45.99858072916667,
+      299.41237413194443
+    ],
+    "sw_dif_cluster_1_mtu49": [
+      "minmax",
+      45.99858072916667,
+      299.41237413194443
+    ],
+    "sw_dif_cluster_1_mtu50": [
+      "minmax",
+      45.99858072916667,
+      299.41237413194443
+    ],
+    "sw_dif_cluster_1_mtu51": [
+      "minmax",
+      45.99858072916667,
+      299.41237413194443
+    ],
+    "sw_dif_cluster_1_mtu52": [
+      "minmax",
+      36.42442274305556,
+      291.40736545138884
+    ],
+    "sw_dif_cluster_1_mtu53": [
+      "minmax",
+      36.42442274305556,
+      291.40736545138884
+    ],
+    "sw_dif_cluster_1_mtu54": [
+      "minmax",
+      36.42442274305556,
+      291.40736545138884
+    ],
+    "sw_dif_cluster_1_mtu55": [
+      "minmax",
+      36.42442274305556,
+      291.40736545138884
+    ],
+    "sw_dif_cluster_1_mtu56": [
+      "minmax",
+      23.882951388888884,
+      282.91517361111113
+    ],
+    "sw_dif_cluster_1_mtu57": [
+      "minmax",
+      23.882951388888884,
+      282.91517361111113
+    ],
+    "sw_dif_cluster_1_mtu58": [
+      "minmax",
+      23.882951388888884,
+      282.91517361111113
+    ],
+    "sw_dif_cluster_1_mtu59": [
+      "minmax",
+      23.882951388888884,
+      282.91517361111113
+    ],
+    "sw_dif_cluster_1_mtu60": [
+      "minmax",
+      4.753912217881944,
+      284.7479367404514
+    ],
+    "sw_dif_cluster_1_mtu61": [
+      "minmax",
+      4.753912217881944,
+      284.7479367404514
+    ],
+    "sw_dif_cluster_1_mtu62": [
+      "minmax",
+      4.753912217881944,
+      284.7479367404514
+    ],
+    "sw_dif_cluster_1_mtu63": [
+      "minmax",
+      4.753912217881944,
+      284.7479367404514
+    ],
+    "sw_dif_cluster_1_mtu64": [
+      "minmax",
+      0.0,
+      238.13065104166668
+    ],
+    "sw_dif_cluster_1_mtu65": [
+      "minmax",
+      0.0,
+      238.13065104166668
+    ],
+    "sw_dif_cluster_1_mtu66": [
+      "minmax",
+      0.0,
+      238.13065104166668
+    ],
+    "sw_dif_cluster_1_mtu67": [
+      "minmax",
+      0.0,
+      238.13065104166668
+    ],
+    "sw_dif_cluster_1_mtu68": [
+      "minmax",
+      0.0,
+      199.37180555555557
+    ],
+    "sw_dif_cluster_1_mtu69": [
+      "minmax",
+      0.0,
+      199.37180555555557
+    ],
+    "sw_dif_cluster_1_mtu70": [
+      "minmax",
+      0.0,
+      199.37180555555557
+    ],
+    "sw_dif_cluster_1_mtu71": [
+      "minmax",
+      0.0,
+      199.37180555555557
+    ],
+    "sw_dif_cluster_1_mtu72": [
+      "minmax",
+      0.0,
+      144.61139322916665
+    ],
+    "sw_dif_cluster_1_mtu73": [
+      "minmax",
+      0.0,
+      144.61139322916665
+    ],
+    "sw_dif_cluster_1_mtu74": [
+      "minmax",
+      0.0,
+      144.61139322916665
+    ],
+    "sw_dif_cluster_1_mtu75": [
+      "minmax",
+      0.0,
+      144.61139322916665
+    ],
+    "sw_dif_cluster_1_mtu76": [
+      "minmax",
+      0.0,
+      93.64444010416665
+    ],
+    "sw_dif_cluster_1_mtu77": [
+      "minmax",
+      0.0,
+      93.64444010416665
+    ],
+    "sw_dif_cluster_1_mtu78": [
+      "minmax",
+      0.0,
+      93.64444010416665
+    ],
+    "sw_dif_cluster_1_mtu79": [
+      "minmax",
+      0.0,
+      93.64444010416665
+    ],
+    "sw_dif_cluster_1_mtu80": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu81": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu82": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu83": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu84": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu85": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu86": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu87": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu88": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu89": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu90": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu91": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu92": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu93": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu94": [
+      "zero"
+    ],
+    "sw_dif_cluster_1_mtu95": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu00": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu01": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu02": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu03": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu04": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu05": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu06": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu07": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu08": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu09": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu10": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu11": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu12": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu13": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu14": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu15": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu16": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu17": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu18": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu19": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu20": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu21": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu22": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu23": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu24": [
+      "minmax",
+      0.0,
+      51.10411838107639
+    ],
+    "sw_dif_cluster_2_mtu25": [
+      "minmax",
+      0.0,
+      51.10411838107639
+    ],
+    "sw_dif_cluster_2_mtu26": [
+      "minmax",
+      0.0,
+      51.10411838107639
+    ],
+    "sw_dif_cluster_2_mtu27": [
+      "minmax",
+      0.0,
+      51.10411838107639
+    ],
+    "sw_dif_cluster_2_mtu28": [
+      "minmax",
+      0.0,
+      109.77020399305555
+    ],
+    "sw_dif_cluster_2_mtu29": [
+      "minmax",
+      0.0,
+      109.77020399305555
+    ],
+    "sw_dif_cluster_2_mtu30": [
+      "minmax",
+      0.0,
+      109.77020399305555
+    ],
+    "sw_dif_cluster_2_mtu31": [
+      "minmax",
+      0.0,
+      109.77020399305555
+    ],
+    "sw_dif_cluster_2_mtu32": [
+      "minmax",
+      0.3139769151475694,
+      165.8467522515191
+    ],
+    "sw_dif_cluster_2_mtu33": [
+      "minmax",
+      0.3139769151475694,
+      165.8467522515191
+    ],
+    "sw_dif_cluster_2_mtu34": [
+      "minmax",
+      0.3139769151475694,
+      165.8467522515191
+    ],
+    "sw_dif_cluster_2_mtu35": [
+      "minmax",
+      0.3139769151475694,
+      165.8467522515191
+    ],
+    "sw_dif_cluster_2_mtu36": [
+      "minmax",
+      8.312908157772489,
+      214.39980017556087
+    ],
+    "sw_dif_cluster_2_mtu37": [
+      "minmax",
+      8.312908157772489,
+      214.39980017556087
+    ],
+    "sw_dif_cluster_2_mtu38": [
+      "minmax",
+      8.312908157772489,
+      214.39980017556087
+    ],
+    "sw_dif_cluster_2_mtu39": [
+      "minmax",
+      8.312908157772489,
+      214.39980017556087
+    ],
+    "sw_dif_cluster_2_mtu40": [
+      "minmax",
+      20.116477593315974,
+      260.3496508789063
+    ],
+    "sw_dif_cluster_2_mtu41": [
+      "minmax",
+      20.116477593315974,
+      260.3496508789063
+    ],
+    "sw_dif_cluster_2_mtu42": [
+      "minmax",
+      20.116477593315974,
+      260.3496508789063
+    ],
+    "sw_dif_cluster_2_mtu43": [
+      "minmax",
+      20.116477593315974,
+      260.3496508789063
+    ],
+    "sw_dif_cluster_2_mtu44": [
+      "minmax",
+      22.113612603081595,
+      318.7852762858073
+    ],
+    "sw_dif_cluster_2_mtu45": [
+      "minmax",
+      22.113612603081595,
+      318.7852762858073
+    ],
+    "sw_dif_cluster_2_mtu46": [
+      "minmax",
+      22.113612603081595,
+      318.7852762858073
+    ],
+    "sw_dif_cluster_2_mtu47": [
+      "minmax",
+      22.113612603081595,
+      318.7852762858073
+    ],
+    "sw_dif_cluster_2_mtu48": [
+      "minmax",
+      19.308998131222197,
+      343.1960279104444
+    ],
+    "sw_dif_cluster_2_mtu49": [
+      "minmax",
+      19.308998131222197,
+      343.1960279104444
+    ],
+    "sw_dif_cluster_2_mtu50": [
+      "minmax",
+      19.308998131222197,
+      343.1960279104444
+    ],
+    "sw_dif_cluster_2_mtu51": [
+      "minmax",
+      19.308998131222197,
+      343.1960279104444
+    ],
+    "sw_dif_cluster_2_mtu52": [
+      "minmax",
+      16.637960466808742,
+      329.8098216512468
+    ],
+    "sw_dif_cluster_2_mtu53": [
+      "minmax",
+      16.637960466808742,
+      329.8098216512468
+    ],
+    "sw_dif_cluster_2_mtu54": [
+      "minmax",
+      16.637960466808742,
+      329.8098216512468
+    ],
+    "sw_dif_cluster_2_mtu55": [
+      "minmax",
+      16.637960466808742,
+      329.8098216512468
+    ],
+    "sw_dif_cluster_2_mtu56": [
+      "minmax",
+      11.958130283090801,
+      315.076834994687
+    ],
+    "sw_dif_cluster_2_mtu57": [
+      "minmax",
+      11.958130283090801,
+      315.076834994687
+    ],
+    "sw_dif_cluster_2_mtu58": [
+      "minmax",
+      11.958130283090801,
+      315.076834994687
+    ],
+    "sw_dif_cluster_2_mtu59": [
+      "minmax",
+      11.958130283090801,
+      315.076834994687
+    ],
+    "sw_dif_cluster_2_mtu60": [
+      "minmax",
+      8.156891352335611,
+      281.9660600365533
+    ],
+    "sw_dif_cluster_2_mtu61": [
+      "minmax",
+      8.156891352335611,
+      281.9660600365533
+    ],
+    "sw_dif_cluster_2_mtu62": [
+      "minmax",
+      8.156891352335611,
+      281.9660600365533
+    ],
+    "sw_dif_cluster_2_mtu63": [
+      "minmax",
+      8.156891352335611,
+      281.9660600365533
+    ],
+    "sw_dif_cluster_2_mtu64": [
+      "minmax",
+      0.3372920396592881,
+      260.084322543674
+    ],
+    "sw_dif_cluster_2_mtu65": [
+      "minmax",
+      0.3372920396592881,
+      260.084322543674
+    ],
+    "sw_dif_cluster_2_mtu66": [
+      "minmax",
+      0.3372920396592881,
+      260.084322543674
+    ],
+    "sw_dif_cluster_2_mtu67": [
+      "minmax",
+      0.3372920396592881,
+      260.084322543674
+    ],
+    "sw_dif_cluster_2_mtu68": [
+      "minmax",
+      0.0,
+      220.20906250000004
+    ],
+    "sw_dif_cluster_2_mtu69": [
+      "minmax",
+      0.0,
+      220.20906250000004
+    ],
+    "sw_dif_cluster_2_mtu70": [
+      "minmax",
+      0.0,
+      220.20906250000004
+    ],
+    "sw_dif_cluster_2_mtu71": [
+      "minmax",
+      0.0,
+      220.20906250000004
+    ],
+    "sw_dif_cluster_2_mtu72": [
+      "minmax",
+      0.0,
+      168.11190972222224
+    ],
+    "sw_dif_cluster_2_mtu73": [
+      "minmax",
+      0.0,
+      168.11190972222224
+    ],
+    "sw_dif_cluster_2_mtu74": [
+      "minmax",
+      0.0,
+      168.11190972222224
+    ],
+    "sw_dif_cluster_2_mtu75": [
+      "minmax",
+      0.0,
+      168.11190972222224
+    ],
+    "sw_dif_cluster_2_mtu76": [
+      "minmax",
+      0.0,
+      103.31647569444443
+    ],
+    "sw_dif_cluster_2_mtu77": [
+      "minmax",
+      0.0,
+      103.31647569444443
+    ],
+    "sw_dif_cluster_2_mtu78": [
+      "minmax",
+      0.0,
+      103.31647569444443
+    ],
+    "sw_dif_cluster_2_mtu79": [
+      "minmax",
+      0.0,
+      103.31647569444443
+    ],
+    "sw_dif_cluster_2_mtu80": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu81": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu82": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu83": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu84": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu85": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu86": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu87": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu88": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu89": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu90": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu91": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu92": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu93": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu94": [
+      "zero"
+    ],
+    "sw_dif_cluster_2_mtu95": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu00": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu01": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu02": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu03": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu04": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu05": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu06": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu07": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu08": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu09": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu10": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu11": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu12": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu13": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu14": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu15": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu16": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu17": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu18": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu19": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu20": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu21": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu22": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu23": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu24": [
+      "minmax",
+      0.0,
+      62.46444661458332
+    ],
+    "sw_dif_cluster_3_mtu25": [
+      "minmax",
+      0.0,
+      62.46444661458332
+    ],
+    "sw_dif_cluster_3_mtu26": [
+      "minmax",
+      0.0,
+      62.46444661458332
+    ],
+    "sw_dif_cluster_3_mtu27": [
+      "minmax",
+      0.0,
+      62.46444661458332
+    ],
+    "sw_dif_cluster_3_mtu28": [
+      "minmax",
+      0.0,
+      113.96848090277781
+    ],
+    "sw_dif_cluster_3_mtu29": [
+      "minmax",
+      0.0,
+      113.96848090277781
+    ],
+    "sw_dif_cluster_3_mtu30": [
+      "minmax",
+      0.0,
+      113.96848090277781
+    ],
+    "sw_dif_cluster_3_mtu31": [
+      "minmax",
+      0.0,
+      113.96848090277781
+    ],
+    "sw_dif_cluster_3_mtu32": [
+      "minmax",
+      6.045079125298393,
+      155.50729934692384
+    ],
+    "sw_dif_cluster_3_mtu33": [
+      "minmax",
+      6.045079125298393,
+      155.50729934692384
+    ],
+    "sw_dif_cluster_3_mtu34": [
+      "minmax",
+      6.045079125298393,
+      155.50729934692384
+    ],
+    "sw_dif_cluster_3_mtu35": [
+      "minmax",
+      6.045079125298393,
+      155.50729934692384
+    ],
+    "sw_dif_cluster_3_mtu36": [
+      "minmax",
+      23.050477159288192,
+      188.20094645182292
+    ],
+    "sw_dif_cluster_3_mtu37": [
+      "minmax",
+      23.050477159288192,
+      188.20094645182292
+    ],
+    "sw_dif_cluster_3_mtu38": [
+      "minmax",
+      23.050477159288192,
+      188.20094645182292
+    ],
+    "sw_dif_cluster_3_mtu39": [
+      "minmax",
+      23.050477159288192,
+      188.20094645182292
+    ],
+    "sw_dif_cluster_3_mtu40": [
+      "minmax",
+      36.53761962890625,
+      223.07422064887155
+    ],
+    "sw_dif_cluster_3_mtu41": [
+      "minmax",
+      36.53761962890625,
+      223.07422064887155
+    ],
+    "sw_dif_cluster_3_mtu42": [
+      "minmax",
+      36.53761962890625,
+      223.07422064887155
+    ],
+    "sw_dif_cluster_3_mtu43": [
+      "minmax",
+      36.53761962890625,
+      223.07422064887155
+    ],
+    "sw_dif_cluster_3_mtu44": [
+      "minmax",
+      39.44349338107639,
+      278.44624620225693
+    ],
+    "sw_dif_cluster_3_mtu45": [
+      "minmax",
+      39.44349338107639,
+      278.44624620225693
+    ],
+    "sw_dif_cluster_3_mtu46": [
+      "minmax",
+      39.44349338107639,
+      278.44624620225693
+    ],
+    "sw_dif_cluster_3_mtu47": [
+      "minmax",
+      39.44349338107639,
+      278.44624620225693
+    ],
+    "sw_dif_cluster_3_mtu48": [
+      "minmax",
+      45.28849093967014,
+      310.3867694769965
+    ],
+    "sw_dif_cluster_3_mtu49": [
+      "minmax",
+      45.28849093967014,
+      310.3867694769965
+    ],
+    "sw_dif_cluster_3_mtu50": [
+      "minmax",
+      45.28849093967014,
+      310.3867694769965
+    ],
+    "sw_dif_cluster_3_mtu51": [
+      "minmax",
+      45.28849093967014,
+      310.3867694769965
+    ],
+    "sw_dif_cluster_3_mtu52": [
+      "minmax",
+      44.485318196614585,
+      295.79673041449655
+    ],
+    "sw_dif_cluster_3_mtu53": [
+      "minmax",
+      44.485318196614585,
+      295.79673041449655
+    ],
+    "sw_dif_cluster_3_mtu54": [
+      "minmax",
+      44.485318196614585,
+      295.79673041449655
+    ],
+    "sw_dif_cluster_3_mtu55": [
+      "minmax",
+      44.485318196614585,
+      295.79673041449655
+    ],
+    "sw_dif_cluster_3_mtu56": [
+      "minmax",
+      34.829206814236116,
+      302.84070638020836
+    ],
+    "sw_dif_cluster_3_mtu57": [
+      "minmax",
+      34.829206814236116,
+      302.84070638020836
+    ],
+    "sw_dif_cluster_3_mtu58": [
+      "minmax",
+      34.829206814236116,
+      302.84070638020836
+    ],
+    "sw_dif_cluster_3_mtu59": [
+      "minmax",
+      34.829206814236116,
+      302.84070638020836
+    ],
+    "sw_dif_cluster_3_mtu60": [
+      "minmax",
+      14.015555284288196,
+      302.927135687934
+    ],
+    "sw_dif_cluster_3_mtu61": [
+      "minmax",
+      14.015555284288196,
+      302.927135687934
+    ],
+    "sw_dif_cluster_3_mtu62": [
+      "minmax",
+      14.015555284288196,
+      302.927135687934
+    ],
+    "sw_dif_cluster_3_mtu63": [
+      "minmax",
+      14.015555284288196,
+      302.927135687934
+    ],
+    "sw_dif_cluster_3_mtu64": [
+      "minmax",
+      0.2549206421772639,
+      260.6638988022672
+    ],
+    "sw_dif_cluster_3_mtu65": [
+      "minmax",
+      0.2549206421772639,
+      260.6638988022672
+    ],
+    "sw_dif_cluster_3_mtu66": [
+      "minmax",
+      0.2549206421772639,
+      260.6638988022672
+    ],
+    "sw_dif_cluster_3_mtu67": [
+      "minmax",
+      0.2549206421772639,
+      260.6638988022672
+    ],
+    "sw_dif_cluster_3_mtu68": [
+      "minmax",
+      0.0,
+      189.9608637152778
+    ],
+    "sw_dif_cluster_3_mtu69": [
+      "minmax",
+      0.0,
+      189.9608637152778
+    ],
+    "sw_dif_cluster_3_mtu70": [
+      "minmax",
+      0.0,
+      189.9608637152778
+    ],
+    "sw_dif_cluster_3_mtu71": [
+      "minmax",
+      0.0,
+      189.9608637152778
+    ],
+    "sw_dif_cluster_3_mtu72": [
+      "minmax",
+      0.0,
+      138.18674045138889
+    ],
+    "sw_dif_cluster_3_mtu73": [
+      "minmax",
+      0.0,
+      138.18674045138889
+    ],
+    "sw_dif_cluster_3_mtu74": [
+      "minmax",
+      0.0,
+      138.18674045138889
+    ],
+    "sw_dif_cluster_3_mtu75": [
+      "minmax",
+      0.0,
+      138.18674045138889
+    ],
+    "sw_dif_cluster_3_mtu76": [
+      "minmax",
+      0.0,
+      77.75650390625
+    ],
+    "sw_dif_cluster_3_mtu77": [
+      "minmax",
+      0.0,
+      77.75650390625
+    ],
+    "sw_dif_cluster_3_mtu78": [
+      "minmax",
+      0.0,
+      77.75650390625
+    ],
+    "sw_dif_cluster_3_mtu79": [
+      "minmax",
+      0.0,
+      77.75650390625
+    ],
+    "sw_dif_cluster_3_mtu80": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu81": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu82": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu83": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu84": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu85": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu86": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu87": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu88": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu89": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu90": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu91": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu92": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu93": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu94": [
+      "zero"
+    ],
+    "sw_dif_cluster_3_mtu95": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu00": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu01": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu02": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu03": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu04": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu05": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu06": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu07": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu08": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu09": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu10": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu11": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu12": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu13": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu14": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu15": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu16": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu17": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu18": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu19": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu20": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu21": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu22": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu23": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu24": [
+      "minmax",
+      0.0,
+      54.10426215277779
+    ],
+    "sw_dif_cluster_4_mtu25": [
+      "minmax",
+      0.0,
+      54.10426215277779
+    ],
+    "sw_dif_cluster_4_mtu26": [
+      "minmax",
+      0.0,
+      54.10426215277779
+    ],
+    "sw_dif_cluster_4_mtu27": [
+      "minmax",
+      0.0,
+      54.10426215277779
+    ],
+    "sw_dif_cluster_4_mtu28": [
+      "minmax",
+      0.0,
+      111.22978298611112
+    ],
+    "sw_dif_cluster_4_mtu29": [
+      "minmax",
+      0.0,
+      111.22978298611112
+    ],
+    "sw_dif_cluster_4_mtu30": [
+      "minmax",
+      0.0,
+      111.22978298611112
+    ],
+    "sw_dif_cluster_4_mtu31": [
+      "minmax",
+      0.0,
+      111.22978298611112
+    ],
+    "sw_dif_cluster_4_mtu32": [
+      "minmax",
+      1.7684948582119413,
+      159.90252510706583
+    ],
+    "sw_dif_cluster_4_mtu33": [
+      "minmax",
+      1.7684948582119413,
+      159.90252510706583
+    ],
+    "sw_dif_cluster_4_mtu34": [
+      "minmax",
+      1.7684948582119413,
+      159.90252510706583
+    ],
+    "sw_dif_cluster_4_mtu35": [
+      "minmax",
+      1.7684948582119413,
+      159.90252510706583
+    ],
+    "sw_dif_cluster_4_mtu36": [
+      "minmax",
+      17.726634046766492,
+      194.20268886990016
+    ],
+    "sw_dif_cluster_4_mtu37": [
+      "minmax",
+      17.726634046766492,
+      194.20268886990016
+    ],
+    "sw_dif_cluster_4_mtu38": [
+      "minmax",
+      17.726634046766492,
+      194.20268886990016
+    ],
+    "sw_dif_cluster_4_mtu39": [
+      "minmax",
+      17.726634046766492,
+      194.20268886990016
+    ],
+    "sw_dif_cluster_4_mtu40": [
+      "minmax",
+      28.475795762803816,
+      248.89546291775176
+    ],
+    "sw_dif_cluster_4_mtu41": [
+      "minmax",
+      28.475795762803816,
+      248.89546291775176
+    ],
+    "sw_dif_cluster_4_mtu42": [
+      "minmax",
+      28.475795762803816,
+      248.89546291775176
+    ],
+    "sw_dif_cluster_4_mtu43": [
+      "minmax",
+      28.475795762803816,
+      248.89546291775176
+    ],
+    "sw_dif_cluster_4_mtu44": [
+      "minmax",
+      44.487004530164924,
+      284.80342949761285
+    ],
+    "sw_dif_cluster_4_mtu45": [
+      "minmax",
+      44.487004530164924,
+      284.80342949761285
+    ],
+    "sw_dif_cluster_4_mtu46": [
+      "minmax",
+      44.487004530164924,
+      284.80342949761285
+    ],
+    "sw_dif_cluster_4_mtu47": [
+      "minmax",
+      44.487004530164924,
+      284.80342949761285
+    ],
+    "sw_dif_cluster_4_mtu48": [
+      "minmax",
+      50.860470377604166,
+      294.2601372612848
+    ],
+    "sw_dif_cluster_4_mtu49": [
+      "minmax",
+      50.860470377604166,
+      294.2601372612848
+    ],
+    "sw_dif_cluster_4_mtu50": [
+      "minmax",
+      50.860470377604166,
+      294.2601372612848
+    ],
+    "sw_dif_cluster_4_mtu51": [
+      "minmax",
+      50.860470377604166,
+      294.2601372612848
+    ],
+    "sw_dif_cluster_4_mtu52": [
+      "minmax",
+      47.96032769097222,
+      302.40910807291664
+    ],
+    "sw_dif_cluster_4_mtu53": [
+      "minmax",
+      47.96032769097222,
+      302.40910807291664
+    ],
+    "sw_dif_cluster_4_mtu54": [
+      "minmax",
+      47.96032769097222,
+      302.40910807291664
+    ],
+    "sw_dif_cluster_4_mtu55": [
+      "minmax",
+      47.96032769097222,
+      302.40910807291664
+    ],
+    "sw_dif_cluster_4_mtu56": [
+      "minmax",
+      37.715074869791664,
+      301.24909179687495
+    ],
+    "sw_dif_cluster_4_mtu57": [
+      "minmax",
+      37.715074869791664,
+      301.24909179687495
+    ],
+    "sw_dif_cluster_4_mtu58": [
+      "minmax",
+      37.715074869791664,
+      301.24909179687495
+    ],
+    "sw_dif_cluster_4_mtu59": [
+      "minmax",
+      37.715074869791664,
+      301.24909179687495
+    ],
+    "sw_dif_cluster_4_mtu60": [
+      "minmax",
+      13.76945760091146,
+      297.4720528157553
+    ],
+    "sw_dif_cluster_4_mtu61": [
+      "minmax",
+      13.76945760091146,
+      297.4720528157553
+    ],
+    "sw_dif_cluster_4_mtu62": [
+      "minmax",
+      13.76945760091146,
+      297.4720528157553
+    ],
+    "sw_dif_cluster_4_mtu63": [
+      "minmax",
+      13.76945760091146,
+      297.4720528157553
+    ],
+    "sw_dif_cluster_4_mtu64": [
+      "minmax",
+      0.5946360270182292,
+      246.2368309868707
+    ],
+    "sw_dif_cluster_4_mtu65": [
+      "minmax",
+      0.5946360270182292,
+      246.2368309868707
+    ],
+    "sw_dif_cluster_4_mtu66": [
+      "minmax",
+      0.5946360270182292,
+      246.2368309868707
+    ],
+    "sw_dif_cluster_4_mtu67": [
+      "minmax",
+      0.5946360270182292,
+      246.2368309868707
+    ],
+    "sw_dif_cluster_4_mtu68": [
+      "minmax",
+      0.0,
+      197.22553385416666
+    ],
+    "sw_dif_cluster_4_mtu69": [
+      "minmax",
+      0.0,
+      197.22553385416666
+    ],
+    "sw_dif_cluster_4_mtu70": [
+      "minmax",
+      0.0,
+      197.22553385416666
+    ],
+    "sw_dif_cluster_4_mtu71": [
+      "minmax",
+      0.0,
+      197.22553385416666
+    ],
+    "sw_dif_cluster_4_mtu72": [
+      "minmax",
+      0.0,
+      160.60444010416668
+    ],
+    "sw_dif_cluster_4_mtu73": [
+      "minmax",
+      0.0,
+      160.60444010416668
+    ],
+    "sw_dif_cluster_4_mtu74": [
+      "minmax",
+      0.0,
+      160.60444010416668
+    ],
+    "sw_dif_cluster_4_mtu75": [
+      "minmax",
+      0.0,
+      160.60444010416668
+    ],
+    "sw_dif_cluster_4_mtu76": [
+      "minmax",
+      0.0,
+      94.97765190972223
+    ],
+    "sw_dif_cluster_4_mtu77": [
+      "minmax",
+      0.0,
+      94.97765190972223
+    ],
+    "sw_dif_cluster_4_mtu78": [
+      "minmax",
+      0.0,
+      94.97765190972223
+    ],
+    "sw_dif_cluster_4_mtu79": [
+      "minmax",
+      0.0,
+      94.97765190972223
+    ],
+    "sw_dif_cluster_4_mtu80": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu81": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu82": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu83": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu84": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu85": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu86": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu87": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu88": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu89": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu90": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu91": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu92": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu93": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu94": [
+      "zero"
+    ],
+    "sw_dif_cluster_4_mtu95": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu00": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu01": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu02": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu03": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu04": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu05": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu06": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu07": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu08": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu09": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu10": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu11": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu12": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu13": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu14": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu15": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu16": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu17": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu18": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu19": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu20": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu21": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu22": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu23": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu24": [
+      "minmax",
+      0.0,
+      75.93149305555555
+    ],
+    "sw_dir_cluster_0_mtu25": [
+      "minmax",
+      0.0,
+      75.93149305555555
+    ],
+    "sw_dir_cluster_0_mtu26": [
+      "minmax",
+      0.0,
+      75.93149305555555
+    ],
+    "sw_dir_cluster_0_mtu27": [
+      "minmax",
+      0.0,
+      75.93149305555555
+    ],
+    "sw_dir_cluster_0_mtu28": [
+      "minmax",
+      0.0,
+      186.7046701388889
+    ],
+    "sw_dir_cluster_0_mtu29": [
+      "minmax",
+      0.0,
+      186.7046701388889
+    ],
+    "sw_dir_cluster_0_mtu30": [
+      "minmax",
+      0.0,
+      186.7046701388889
+    ],
+    "sw_dir_cluster_0_mtu31": [
+      "minmax",
+      0.0,
+      186.7046701388889
+    ],
+    "sw_dir_cluster_0_mtu32": [
+      "minmax",
+      0.0,
+      316.52489583333335
+    ],
+    "sw_dir_cluster_0_mtu33": [
+      "minmax",
+      0.0,
+      316.52489583333335
+    ],
+    "sw_dir_cluster_0_mtu34": [
+      "minmax",
+      0.0,
+      316.52489583333335
+    ],
+    "sw_dir_cluster_0_mtu35": [
+      "minmax",
+      0.0,
+      316.52489583333335
+    ],
+    "sw_dir_cluster_0_mtu36": [
+      "minmax",
+      0.0488122600979275,
+      447.2618474621243
+    ],
+    "sw_dir_cluster_0_mtu37": [
+      "minmax",
+      0.0488122600979275,
+      447.2618474621243
+    ],
+    "sw_dir_cluster_0_mtu38": [
+      "minmax",
+      0.0488122600979275,
+      447.2618474621243
+    ],
+    "sw_dir_cluster_0_mtu39": [
+      "minmax",
+      0.0488122600979275,
+      447.2618474621243
+    ],
+    "sw_dir_cluster_0_mtu40": [
+      "minmax",
+      0.0197701157463921,
+      564.3638409953647
+    ],
+    "sw_dir_cluster_0_mtu41": [
+      "minmax",
+      0.0197701157463921,
+      564.3638409953647
+    ],
+    "sw_dir_cluster_0_mtu42": [
+      "minmax",
+      0.0197701157463921,
+      564.3638409953647
+    ],
+    "sw_dir_cluster_0_mtu43": [
+      "minmax",
+      0.0197701157463921,
+      564.3638409953647
+    ],
+    "sw_dir_cluster_0_mtu44": [
+      "minmax",
+      0.088199234008789,
+      654.8061757659912
+    ],
+    "sw_dir_cluster_0_mtu45": [
+      "minmax",
+      0.088199234008789,
+      654.8061757659912
+    ],
+    "sw_dir_cluster_0_mtu46": [
+      "minmax",
+      0.088199234008789,
+      654.8061757659912
+    ],
+    "sw_dir_cluster_0_mtu47": [
+      "minmax",
+      0.088199234008789,
+      654.8061757659912
+    ],
+    "sw_dir_cluster_0_mtu48": [
+      "minmax",
+      0.0813793097601996,
+      709.555842912462
+    ],
+    "sw_dir_cluster_0_mtu49": [
+      "minmax",
+      0.0813793097601996,
+      709.555842912462
+    ],
+    "sw_dir_cluster_0_mtu50": [
+      "minmax",
+      0.0813793097601996,
+      709.555842912462
+    ],
+    "sw_dir_cluster_0_mtu51": [
+      "minmax",
+      0.0813793097601996,
+      709.555842912462
+    ],
+    "sw_dir_cluster_0_mtu52": [
+      "minmax",
+      0.0507279713948567,
+      726.8282998063829
+    ],
+    "sw_dir_cluster_0_mtu53": [
+      "minmax",
+      0.0507279713948567,
+      726.8282998063829
+    ],
+    "sw_dir_cluster_0_mtu54": [
+      "minmax",
+      0.0507279713948567,
+      726.8282998063829
+    ],
+    "sw_dir_cluster_0_mtu55": [
+      "minmax",
+      0.0507279713948567,
+      726.8282998063829
+    ],
+    "sw_dir_cluster_0_mtu56": [
+      "minmax",
+      0.0117241382598876,
+      702.983414750629
+    ],
+    "sw_dir_cluster_0_mtu57": [
+      "minmax",
+      0.0117241382598876,
+      702.983414750629
+    ],
+    "sw_dir_cluster_0_mtu58": [
+      "minmax",
+      0.0117241382598876,
+      702.983414750629
+    ],
+    "sw_dir_cluster_0_mtu59": [
+      "minmax",
+      0.0117241382598876,
+      702.983414750629
+    ],
+    "sw_dir_cluster_0_mtu60": [
+      "minmax",
+      0.0,
+      637.6575694444444
+    ],
+    "sw_dir_cluster_0_mtu61": [
+      "minmax",
+      0.0,
+      637.6575694444444
+    ],
+    "sw_dir_cluster_0_mtu62": [
+      "minmax",
+      0.0,
+      637.6575694444444
+    ],
+    "sw_dir_cluster_0_mtu63": [
+      "minmax",
+      0.0,
+      637.6575694444444
+    ],
+    "sw_dir_cluster_0_mtu64": [
+      "minmax",
+      0.0,
+      543.9085069444444
+    ],
+    "sw_dir_cluster_0_mtu65": [
+      "minmax",
+      0.0,
+      543.9085069444444
+    ],
+    "sw_dir_cluster_0_mtu66": [
+      "minmax",
+      0.0,
+      543.9085069444444
+    ],
+    "sw_dir_cluster_0_mtu67": [
+      "minmax",
+      0.0,
+      543.9085069444444
+    ],
+    "sw_dir_cluster_0_mtu68": [
+      "minmax",
+      0.0,
+      421.6138541666666
+    ],
+    "sw_dir_cluster_0_mtu69": [
+      "minmax",
+      0.0,
+      421.6138541666666
+    ],
+    "sw_dir_cluster_0_mtu70": [
+      "minmax",
+      0.0,
+      421.6138541666666
+    ],
+    "sw_dir_cluster_0_mtu71": [
+      "minmax",
+      0.0,
+      421.6138541666666
+    ],
+    "sw_dir_cluster_0_mtu72": [
+      "minmax",
+      0.0,
+      288.735625
+    ],
+    "sw_dir_cluster_0_mtu73": [
+      "minmax",
+      0.0,
+      288.735625
+    ],
+    "sw_dir_cluster_0_mtu74": [
+      "minmax",
+      0.0,
+      288.735625
+    ],
+    "sw_dir_cluster_0_mtu75": [
+      "minmax",
+      0.0,
+      288.735625
+    ],
+    "sw_dir_cluster_0_mtu76": [
+      "minmax",
+      0.0,
+      160.92229166666667
+    ],
+    "sw_dir_cluster_0_mtu77": [
+      "minmax",
+      0.0,
+      160.92229166666667
+    ],
+    "sw_dir_cluster_0_mtu78": [
+      "minmax",
+      0.0,
+      160.92229166666667
+    ],
+    "sw_dir_cluster_0_mtu79": [
+      "minmax",
+      0.0,
+      160.92229166666667
+    ],
+    "sw_dir_cluster_0_mtu80": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu81": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu82": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu83": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu84": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu85": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu86": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu87": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu88": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu89": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu90": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu91": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu92": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu93": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu94": [
+      "zero"
+    ],
+    "sw_dir_cluster_0_mtu95": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu00": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu01": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu02": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu03": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu04": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu05": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu06": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu07": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu08": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu09": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu10": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu11": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu12": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu13": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu14": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu15": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu16": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu17": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu18": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu19": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu20": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu21": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu22": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu23": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu24": [
+      "minmax",
+      0.0,
+      96.09919270833332
+    ],
+    "sw_dir_cluster_1_mtu25": [
+      "minmax",
+      0.0,
+      96.09919270833332
+    ],
+    "sw_dir_cluster_1_mtu26": [
+      "minmax",
+      0.0,
+      96.09919270833332
+    ],
+    "sw_dir_cluster_1_mtu27": [
+      "minmax",
+      0.0,
+      96.09919270833332
+    ],
+    "sw_dir_cluster_1_mtu28": [
+      "minmax",
+      0.0,
+      215.13022569444445
+    ],
+    "sw_dir_cluster_1_mtu29": [
+      "minmax",
+      0.0,
+      215.13022569444445
+    ],
+    "sw_dir_cluster_1_mtu30": [
+      "minmax",
+      0.0,
+      215.13022569444445
+    ],
+    "sw_dir_cluster_1_mtu31": [
+      "minmax",
+      0.0,
+      215.13022569444445
+    ],
+    "sw_dir_cluster_1_mtu32": [
+      "minmax",
+      0.0002987861964437,
+      349.57227065824804
+    ],
+    "sw_dir_cluster_1_mtu33": [
+      "minmax",
+      0.0002987861964437,
+      349.57227065824804
+    ],
+    "sw_dir_cluster_1_mtu34": [
+      "minmax",
+      0.0002987861964437,
+      349.57227065824804
+    ],
+    "sw_dir_cluster_1_mtu35": [
+      "minmax",
+      0.0002987861964437,
+      349.57227065824804
+    ],
+    "sw_dir_cluster_1_mtu36": [
+      "minmax",
+      0.0982259538438585,
+      479.9582323794895
+    ],
+    "sw_dir_cluster_1_mtu37": [
+      "minmax",
+      0.0982259538438585,
+      479.9582323794895
+    ],
+    "sw_dir_cluster_1_mtu38": [
+      "minmax",
+      0.0982259538438585,
+      479.9582323794895
+    ],
+    "sw_dir_cluster_1_mtu39": [
+      "minmax",
+      0.0982259538438585,
+      479.9582323794895
+    ],
+    "sw_dir_cluster_1_mtu40": [
+      "minmax",
+      0.2195331488715277,
+      587.9273418511285
+    ],
+    "sw_dir_cluster_1_mtu41": [
+      "minmax",
+      0.2195331488715277,
+      587.9273418511285
+    ],
+    "sw_dir_cluster_1_mtu42": [
+      "minmax",
+      0.2195331488715277,
+      587.9273418511285
+    ],
+    "sw_dir_cluster_1_mtu43": [
+      "minmax",
+      0.2195331488715277,
+      587.9273418511285
+    ],
+    "sw_dir_cluster_1_mtu44": [
+      "minmax",
+      0.2335014004177517,
+      672.5702485995823
+    ],
+    "sw_dir_cluster_1_mtu45": [
+      "minmax",
+      0.2335014004177517,
+      672.5702485995823
+    ],
+    "sw_dir_cluster_1_mtu46": [
+      "minmax",
+      0.2335014004177517,
+      672.5702485995823
+    ],
+    "sw_dir_cluster_1_mtu47": [
+      "minmax",
+      0.2335014004177517,
+      672.5702485995823
+    ],
+    "sw_dir_cluster_1_mtu48": [
+      "minmax",
+      0.8383192952473958,
+      718.2766112603082
+    ],
+    "sw_dir_cluster_1_mtu49": [
+      "minmax",
+      0.8383192952473958,
+      718.2766112603082
+    ],
+    "sw_dir_cluster_1_mtu50": [
+      "minmax",
+      0.8383192952473958,
+      718.2766112603082
+    ],
+    "sw_dir_cluster_1_mtu51": [
+      "minmax",
+      0.8383192952473958,
+      718.2766112603082
+    ],
+    "sw_dir_cluster_1_mtu52": [
+      "minmax",
+      0.0537068176269531,
+      724.0601126268175
+    ],
+    "sw_dir_cluster_1_mtu53": [
+      "minmax",
+      0.0537068176269531,
+      724.0601126268175
+    ],
+    "sw_dir_cluster_1_mtu54": [
+      "minmax",
+      0.0537068176269531,
+      724.0601126268175
+    ],
+    "sw_dir_cluster_1_mtu55": [
+      "minmax",
+      0.0537068176269531,
+      724.0601126268175
+    ],
+    "sw_dir_cluster_1_mtu56": [
+      "minmax",
+      0.0283846876356336,
+      689.52779586792
+    ],
+    "sw_dir_cluster_1_mtu57": [
+      "minmax",
+      0.0283846876356336,
+      689.52779586792
+    ],
+    "sw_dir_cluster_1_mtu58": [
+      "minmax",
+      0.0283846876356336,
+      689.52779586792
+    ],
+    "sw_dir_cluster_1_mtu59": [
+      "minmax",
+      0.0283846876356336,
+      689.52779586792
+    ],
+    "sw_dir_cluster_1_mtu60": [
+      "minmax",
+      0.0,
+      616.8470138888889
+    ],
+    "sw_dir_cluster_1_mtu61": [
+      "minmax",
+      0.0,
+      616.8470138888889
+    ],
+    "sw_dir_cluster_1_mtu62": [
+      "minmax",
+      0.0,
+      616.8470138888889
+    ],
+    "sw_dir_cluster_1_mtu63": [
+      "minmax",
+      0.0,
+      616.8470138888889
+    ],
+    "sw_dir_cluster_1_mtu64": [
+      "minmax",
+      0.0,
+      512.5912152777778
+    ],
+    "sw_dir_cluster_1_mtu65": [
+      "minmax",
+      0.0,
+      512.5912152777778
+    ],
+    "sw_dir_cluster_1_mtu66": [
+      "minmax",
+      0.0,
+      512.5912152777778
+    ],
+    "sw_dir_cluster_1_mtu67": [
+      "minmax",
+      0.0,
+      512.5912152777778
+    ],
+    "sw_dir_cluster_1_mtu68": [
+      "minmax",
+      0.0,
+      386.55395833333336
+    ],
+    "sw_dir_cluster_1_mtu69": [
+      "minmax",
+      0.0,
+      386.55395833333336
+    ],
+    "sw_dir_cluster_1_mtu70": [
+      "minmax",
+      0.0,
+      386.55395833333336
+    ],
+    "sw_dir_cluster_1_mtu71": [
+      "minmax",
+      0.0,
+      386.55395833333336
+    ],
+    "sw_dir_cluster_1_mtu72": [
+      "minmax",
+      0.0,
+      252.01890625
+    ],
+    "sw_dir_cluster_1_mtu73": [
+      "minmax",
+      0.0,
+      252.01890625
+    ],
+    "sw_dir_cluster_1_mtu74": [
+      "minmax",
+      0.0,
+      252.01890625
+    ],
+    "sw_dir_cluster_1_mtu75": [
+      "minmax",
+      0.0,
+      252.01890625
+    ],
+    "sw_dir_cluster_1_mtu76": [
+      "minmax",
+      0.0,
+      126.60212673611112
+    ],
+    "sw_dir_cluster_1_mtu77": [
+      "minmax",
+      0.0,
+      126.60212673611112
+    ],
+    "sw_dir_cluster_1_mtu78": [
+      "minmax",
+      0.0,
+      126.60212673611112
+    ],
+    "sw_dir_cluster_1_mtu79": [
+      "minmax",
+      0.0,
+      126.60212673611112
+    ],
+    "sw_dir_cluster_1_mtu80": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu81": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu82": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu83": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu84": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu85": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu86": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu87": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu88": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu89": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu90": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu91": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu92": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu93": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu94": [
+      "zero"
+    ],
+    "sw_dir_cluster_1_mtu95": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu00": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu01": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu02": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu03": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu04": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu05": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu06": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu07": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu08": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu09": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu10": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu11": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu12": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu13": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu14": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu15": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu16": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu17": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu18": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu19": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu20": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu21": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu22": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu23": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu24": [
+      "minmax",
+      0.0,
+      51.700208333333336
+    ],
+    "sw_dir_cluster_2_mtu25": [
+      "minmax",
+      0.0,
+      51.700208333333336
+    ],
+    "sw_dir_cluster_2_mtu26": [
+      "minmax",
+      0.0,
+      51.700208333333336
+    ],
+    "sw_dir_cluster_2_mtu27": [
+      "minmax",
+      0.0,
+      51.700208333333336
+    ],
+    "sw_dir_cluster_2_mtu28": [
+      "minmax",
+      0.0,
+      155.54583333333332
+    ],
+    "sw_dir_cluster_2_mtu29": [
+      "minmax",
+      0.0,
+      155.54583333333332
+    ],
+    "sw_dir_cluster_2_mtu30": [
+      "minmax",
+      0.0,
+      155.54583333333332
+    ],
+    "sw_dir_cluster_2_mtu31": [
+      "minmax",
+      0.0,
+      155.54583333333332
+    ],
+    "sw_dir_cluster_2_mtu32": [
+      "minmax",
+      0.0,
+      288.4931076388889
+    ],
+    "sw_dir_cluster_2_mtu33": [
+      "minmax",
+      0.0,
+      288.4931076388889
+    ],
+    "sw_dir_cluster_2_mtu34": [
+      "minmax",
+      0.0,
+      288.4931076388889
+    ],
+    "sw_dir_cluster_2_mtu35": [
+      "minmax",
+      0.0,
+      288.4931076388889
+    ],
+    "sw_dir_cluster_2_mtu36": [
+      "minmax",
+      0.0019429265128241,
+      425.9311820734872
+    ],
+    "sw_dir_cluster_2_mtu37": [
+      "minmax",
+      0.0019429265128241,
+      425.9311820734872
+    ],
+    "sw_dir_cluster_2_mtu38": [
+      "minmax",
+      0.0019429265128241,
+      425.9311820734872
+    ],
+    "sw_dir_cluster_2_mtu39": [
+      "minmax",
+      0.0019429265128241,
+      425.9311820734872
+    ],
+    "sw_dir_cluster_2_mtu40": [
+      "minmax",
+      0.0698482089572482,
+      551.5829642910427
+    ],
+    "sw_dir_cluster_2_mtu41": [
+      "minmax",
+      0.0698482089572482,
+      551.5829642910427
+    ],
+    "sw_dir_cluster_2_mtu42": [
+      "minmax",
+      0.0698482089572482,
+      551.5829642910427
+    ],
+    "sw_dir_cluster_2_mtu43": [
+      "minmax",
+      0.0698482089572482,
+      551.5829642910427
+    ],
+    "sw_dir_cluster_2_mtu44": [
+      "minmax",
+      0.0718882836235894,
+      651.906653383043
+    ],
+    "sw_dir_cluster_2_mtu45": [
+      "minmax",
+      0.0718882836235894,
+      651.906653383043
+    ],
+    "sw_dir_cluster_2_mtu46": [
+      "minmax",
+      0.0718882836235894,
+      651.906653383043
+    ],
+    "sw_dir_cluster_2_mtu47": [
+      "minmax",
+      0.0718882836235894,
+      651.906653383043
+    ],
+    "sw_dir_cluster_2_mtu48": [
+      "minmax",
+      0.0091317547692192,
+      715.7709376896752
+    ],
+    "sw_dir_cluster_2_mtu49": [
+      "minmax",
+      0.0091317547692192,
+      715.7709376896752
+    ],
+    "sw_dir_cluster_2_mtu50": [
+      "minmax",
+      0.0091317547692192,
+      715.7709376896752
+    ],
+    "sw_dir_cluster_2_mtu51": [
+      "minmax",
+      0.0091317547692192,
+      715.7709376896752
+    ],
+    "sw_dir_cluster_2_mtu52": [
+      "minmax",
+      0.0068973890940348,
+      739.3396303886838
+    ],
+    "sw_dir_cluster_2_mtu53": [
+      "minmax",
+      0.0068973890940348,
+      739.3396303886838
+    ],
+    "sw_dir_cluster_2_mtu54": [
+      "minmax",
+      0.0068973890940348,
+      739.3396303886838
+    ],
+    "sw_dir_cluster_2_mtu55": [
+      "minmax",
+      0.0068973890940348,
+      739.3396303886838
+    ],
+    "sw_dir_cluster_2_mtu56": [
+      "minmax",
+      0.0020400728119744,
+      721.1281682605214
+    ],
+    "sw_dir_cluster_2_mtu57": [
+      "minmax",
+      0.0020400728119744,
+      721.1281682605214
+    ],
+    "sw_dir_cluster_2_mtu58": [
+      "minmax",
+      0.0020400728119744,
+      721.1281682605214
+    ],
+    "sw_dir_cluster_2_mtu59": [
+      "minmax",
+      0.0020400728119744,
+      721.1281682605214
+    ],
+    "sw_dir_cluster_2_mtu60": [
+      "minmax",
+      0.0433272637261284,
+      661.7911171807183
+    ],
+    "sw_dir_cluster_2_mtu61": [
+      "minmax",
+      0.0433272637261284,
+      661.7911171807183
+    ],
+    "sw_dir_cluster_2_mtu62": [
+      "minmax",
+      0.0433272637261284,
+      661.7911171807183
+    ],
+    "sw_dir_cluster_2_mtu63": [
+      "minmax",
+      0.0433272637261284,
+      661.7911171807183
+    ],
+    "sw_dir_cluster_2_mtu64": [
+      "minmax",
+      0.0,
+      566.8493055555556
+    ],
+    "sw_dir_cluster_2_mtu65": [
+      "minmax",
+      0.0,
+      566.8493055555556
+    ],
+    "sw_dir_cluster_2_mtu66": [
+      "minmax",
+      0.0,
+      566.8493055555556
+    ],
+    "sw_dir_cluster_2_mtu67": [
+      "minmax",
+      0.0,
+      566.8493055555556
+    ],
+    "sw_dir_cluster_2_mtu68": [
+      "minmax",
+      0.0,
+      444.9296875
+    ],
+    "sw_dir_cluster_2_mtu69": [
+      "minmax",
+      0.0,
+      444.9296875
+    ],
+    "sw_dir_cluster_2_mtu70": [
+      "minmax",
+      0.0,
+      444.9296875
+    ],
+    "sw_dir_cluster_2_mtu71": [
+      "minmax",
+      0.0,
+      444.9296875
+    ],
+    "sw_dir_cluster_2_mtu72": [
+      "minmax",
+      0.0,
+      308.2726736111111
+    ],
+    "sw_dir_cluster_2_mtu73": [
+      "minmax",
+      0.0,
+      308.2726736111111
+    ],
+    "sw_dir_cluster_2_mtu74": [
+      "minmax",
+      0.0,
+      308.2726736111111
+    ],
+    "sw_dir_cluster_2_mtu75": [
+      "minmax",
+      0.0,
+      308.2726736111111
+    ],
+    "sw_dir_cluster_2_mtu76": [
+      "minmax",
+      0.0,
+      173.38317708333332
+    ],
+    "sw_dir_cluster_2_mtu77": [
+      "minmax",
+      0.0,
+      173.38317708333332
+    ],
+    "sw_dir_cluster_2_mtu78": [
+      "minmax",
+      0.0,
+      173.38317708333332
+    ],
+    "sw_dir_cluster_2_mtu79": [
+      "minmax",
+      0.0,
+      173.38317708333332
+    ],
+    "sw_dir_cluster_2_mtu80": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu81": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu82": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu83": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu84": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu85": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu86": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu87": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu88": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu89": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu90": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu91": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu92": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu93": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu94": [
+      "zero"
+    ],
+    "sw_dir_cluster_2_mtu95": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu00": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu01": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu02": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu03": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu04": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu05": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu06": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu07": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu08": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu09": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu10": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu11": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu12": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu13": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu14": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu15": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu16": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu17": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu18": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu19": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu20": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu21": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu22": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu23": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu24": [
+      "minmax",
+      0.0,
+      70.44777777777777
+    ],
+    "sw_dir_cluster_3_mtu25": [
+      "minmax",
+      0.0,
+      70.44777777777777
+    ],
+    "sw_dir_cluster_3_mtu26": [
+      "minmax",
+      0.0,
+      70.44777777777777
+    ],
+    "sw_dir_cluster_3_mtu27": [
+      "minmax",
+      0.0,
+      70.44777777777777
+    ],
+    "sw_dir_cluster_3_mtu28": [
+      "minmax",
+      0.0,
+      192.3087326388889
+    ],
+    "sw_dir_cluster_3_mtu29": [
+      "minmax",
+      0.0,
+      192.3087326388889
+    ],
+    "sw_dir_cluster_3_mtu30": [
+      "minmax",
+      0.0,
+      192.3087326388889
+    ],
+    "sw_dir_cluster_3_mtu31": [
+      "minmax",
+      0.0,
+      192.3087326388889
+    ],
+    "sw_dir_cluster_3_mtu32": [
+      "minmax",
+      0.1497619120279948,
+      337.215863087972
+    ],
+    "sw_dir_cluster_3_mtu33": [
+      "minmax",
+      0.1497619120279948,
+      337.215863087972
+    ],
+    "sw_dir_cluster_3_mtu34": [
+      "minmax",
+      0.1497619120279948,
+      337.215863087972
+    ],
+    "sw_dir_cluster_3_mtu35": [
+      "minmax",
+      0.1497619120279948,
+      337.215863087972
+    ],
+    "sw_dir_cluster_3_mtu36": [
+      "minmax",
+      0.8915873209635417,
+      480.07007934570305
+    ],
+    "sw_dir_cluster_3_mtu37": [
+      "minmax",
+      0.8915873209635417,
+      480.07007934570305
+    ],
+    "sw_dir_cluster_3_mtu38": [
+      "minmax",
+      0.8915873209635417,
+      480.07007934570305
+    ],
+    "sw_dir_cluster_3_mtu39": [
+      "minmax",
+      0.8915873209635417,
+      480.07007934570305
+    ],
+    "sw_dir_cluster_3_mtu40": [
+      "minmax",
+      1.1923015679253472,
+      605.8358234320747
+    ],
+    "sw_dir_cluster_3_mtu41": [
+      "minmax",
+      1.1923015679253472,
+      605.8358234320747
+    ],
+    "sw_dir_cluster_3_mtu42": [
+      "minmax",
+      1.1923015679253472,
+      605.8358234320747
+    ],
+    "sw_dir_cluster_3_mtu43": [
+      "minmax",
+      1.1923015679253472,
+      605.8358234320747
+    ],
+    "sw_dir_cluster_3_mtu44": [
+      "minmax",
+      1.308650851779514,
+      699.9394741482205
+    ],
+    "sw_dir_cluster_3_mtu45": [
+      "minmax",
+      1.308650851779514,
+      699.9394741482205
+    ],
+    "sw_dir_cluster_3_mtu46": [
+      "minmax",
+      1.308650851779514,
+      699.9394741482205
+    ],
+    "sw_dir_cluster_3_mtu47": [
+      "minmax",
+      1.308650851779514,
+      699.9394741482205
+    ],
+    "sw_dir_cluster_3_mtu48": [
+      "minmax",
+      1.650079345703125,
+      753.676517876519
+    ],
+    "sw_dir_cluster_3_mtu49": [
+      "minmax",
+      1.650079345703125,
+      753.676517876519
+    ],
+    "sw_dir_cluster_3_mtu50": [
+      "minmax",
+      1.650079345703125,
+      753.676517876519
+    ],
+    "sw_dir_cluster_3_mtu51": [
+      "minmax",
+      1.650079345703125,
+      753.676517876519
+    ],
+    "sw_dir_cluster_3_mtu52": [
+      "minmax",
+      0.3988095092773437,
+      764.9557043796115
+    ],
+    "sw_dir_cluster_3_mtu53": [
+      "minmax",
+      0.3988095092773437,
+      764.9557043796115
+    ],
+    "sw_dir_cluster_3_mtu54": [
+      "minmax",
+      0.3988095092773437,
+      764.9557043796115
+    ],
+    "sw_dir_cluster_3_mtu55": [
+      "minmax",
+      0.3988095092773437,
+      764.9557043796115
+    ],
+    "sw_dir_cluster_3_mtu56": [
+      "minmax",
+      0.1526190524631076,
+      729.4043948364257
+    ],
+    "sw_dir_cluster_3_mtu57": [
+      "minmax",
+      0.1526190524631076,
+      729.4043948364257
+    ],
+    "sw_dir_cluster_3_mtu58": [
+      "minmax",
+      0.1526190524631076,
+      729.4043948364257
+    ],
+    "sw_dir_cluster_3_mtu59": [
+      "minmax",
+      0.1526190524631076,
+      729.4043948364257
+    ],
+    "sw_dir_cluster_3_mtu60": [
+      "minmax",
+      0.5474603271484375,
+      650.3358035617405
+    ],
+    "sw_dir_cluster_3_mtu61": [
+      "minmax",
+      0.5474603271484375,
+      650.3358035617405
+    ],
+    "sw_dir_cluster_3_mtu62": [
+      "minmax",
+      0.5474603271484375,
+      650.3358035617405
+    ],
+    "sw_dir_cluster_3_mtu63": [
+      "minmax",
+      0.5474603271484375,
+      650.3358035617405
+    ],
+    "sw_dir_cluster_3_mtu64": [
+      "minmax",
+      0.000952380961842,
+      536.366512896816
+    ],
+    "sw_dir_cluster_3_mtu65": [
+      "minmax",
+      0.000952380961842,
+      536.366512896816
+    ],
+    "sw_dir_cluster_3_mtu66": [
+      "minmax",
+      0.000952380961842,
+      536.366512896816
+    ],
+    "sw_dir_cluster_3_mtu67": [
+      "minmax",
+      0.000952380961842,
+      536.366512896816
+    ],
+    "sw_dir_cluster_3_mtu68": [
+      "minmax",
+      0.0,
+      400.4096875
+    ],
+    "sw_dir_cluster_3_mtu69": [
+      "minmax",
+      0.0,
+      400.4096875
+    ],
+    "sw_dir_cluster_3_mtu70": [
+      "minmax",
+      0.0,
+      400.4096875
+    ],
+    "sw_dir_cluster_3_mtu71": [
+      "minmax",
+      0.0,
+      400.4096875
+    ],
+    "sw_dir_cluster_3_mtu72": [
+      "minmax",
+      0.0,
+      250.31817708333327
+    ],
+    "sw_dir_cluster_3_mtu73": [
+      "minmax",
+      0.0,
+      250.31817708333327
+    ],
+    "sw_dir_cluster_3_mtu74": [
+      "minmax",
+      0.0,
+      250.31817708333327
+    ],
+    "sw_dir_cluster_3_mtu75": [
+      "minmax",
+      0.0,
+      250.31817708333327
+    ],
+    "sw_dir_cluster_3_mtu76": [
+      "minmax",
+      0.0,
+      114.14428819444444
+    ],
+    "sw_dir_cluster_3_mtu77": [
+      "minmax",
+      0.0,
+      114.14428819444444
+    ],
+    "sw_dir_cluster_3_mtu78": [
+      "minmax",
+      0.0,
+      114.14428819444444
+    ],
+    "sw_dir_cluster_3_mtu79": [
+      "minmax",
+      0.0,
+      114.14428819444444
+    ],
+    "sw_dir_cluster_3_mtu80": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu81": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu82": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu83": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu84": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu85": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu86": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu87": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu88": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu89": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu90": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu91": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu92": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu93": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu94": [
+      "zero"
+    ],
+    "sw_dir_cluster_3_mtu95": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu00": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu01": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu02": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu03": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu04": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu05": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu06": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu07": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu08": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu09": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu10": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu11": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu12": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu13": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu14": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu15": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu16": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu17": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu18": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu19": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu20": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu21": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu22": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu23": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu24": [
+      "minmax",
+      0.0,
+      49.05423177083333
+    ],
+    "sw_dir_cluster_4_mtu25": [
+      "minmax",
+      0.0,
+      49.05423177083333
+    ],
+    "sw_dir_cluster_4_mtu26": [
+      "minmax",
+      0.0,
+      49.05423177083333
+    ],
+    "sw_dir_cluster_4_mtu27": [
+      "minmax",
+      0.0,
+      49.05423177083333
+    ],
+    "sw_dir_cluster_4_mtu28": [
+      "minmax",
+      0.0,
+      160.5272048611111
+    ],
+    "sw_dir_cluster_4_mtu29": [
+      "minmax",
+      0.0,
+      160.5272048611111
+    ],
+    "sw_dir_cluster_4_mtu30": [
+      "minmax",
+      0.0,
+      160.5272048611111
+    ],
+    "sw_dir_cluster_4_mtu31": [
+      "minmax",
+      0.0,
+      160.5272048611111
+    ],
+    "sw_dir_cluster_4_mtu32": [
+      "minmax",
+      0.0118226602342393,
+      301.36022595087684
+    ],
+    "sw_dir_cluster_4_mtu33": [
+      "minmax",
+      0.0118226602342393,
+      301.36022595087684
+    ],
+    "sw_dir_cluster_4_mtu34": [
+      "minmax",
+      0.0118226602342393,
+      301.36022595087684
+    ],
+    "sw_dir_cluster_4_mtu35": [
+      "minmax",
+      0.0118226602342393,
+      301.36022595087684
+    ],
+    "sw_dir_cluster_4_mtu36": [
+      "minmax",
+      0.2044882371690538,
+      446.25603259616423
+    ],
+    "sw_dir_cluster_4_mtu37": [
+      "minmax",
+      0.2044882371690538,
+      446.25603259616423
+    ],
+    "sw_dir_cluster_4_mtu38": [
+      "minmax",
+      0.2044882371690538,
+      446.25603259616423
+    ],
+    "sw_dir_cluster_4_mtu39": [
+      "minmax",
+      0.2044882371690538,
+      446.25603259616423
+    ],
+    "sw_dir_cluster_4_mtu40": [
+      "minmax",
+      0.5642474026150174,
+      575.2396762084961
+    ],
+    "sw_dir_cluster_4_mtu41": [
+      "minmax",
+      0.5642474026150174,
+      575.2396762084961
+    ],
+    "sw_dir_cluster_4_mtu42": [
+      "minmax",
+      0.5642474026150174,
+      575.2396762084961
+    ],
+    "sw_dir_cluster_4_mtu43": [
+      "minmax",
+      0.5642474026150174,
+      575.2396762084961
+    ],
+    "sw_dir_cluster_4_mtu44": [
+      "minmax",
+      1.5506951226128471,
+      675.2160409884982
+    ],
+    "sw_dir_cluster_4_mtu45": [
+      "minmax",
+      1.5506951226128471,
+      675.2160409884982
+    ],
+    "sw_dir_cluster_4_mtu46": [
+      "minmax",
+      1.5506951226128471,
+      675.2160409884982
+    ],
+    "sw_dir_cluster_4_mtu47": [
+      "minmax",
+      1.5506951226128471,
+      675.2160409884982
+    ],
+    "sw_dir_cluster_4_mtu48": [
+      "minmax",
+      3.363327907986111,
+      736.1554220920139
+    ],
+    "sw_dir_cluster_4_mtu49": [
+      "minmax",
+      3.363327907986111,
+      736.1554220920139
+    ],
+    "sw_dir_cluster_4_mtu50": [
+      "minmax",
+      3.363327907986111,
+      736.1554220920139
+    ],
+    "sw_dir_cluster_4_mtu51": [
+      "minmax",
+      3.363327907986111,
+      736.1554220920139
+    ],
+    "sw_dir_cluster_4_mtu52": [
+      "minmax",
+      1.9987301974826388,
+      759.1384225802952
+    ],
+    "sw_dir_cluster_4_mtu53": [
+      "minmax",
+      1.9987301974826388,
+      759.1384225802952
+    ],
+    "sw_dir_cluster_4_mtu54": [
+      "minmax",
+      1.9987301974826388,
+      759.1384225802952
+    ],
+    "sw_dir_cluster_4_mtu55": [
+      "minmax",
+      1.9987301974826388,
+      759.1384225802952
+    ],
+    "sw_dir_cluster_4_mtu56": [
+      "minmax",
+      1.5814340549045138,
+      733.3112048339843
+    ],
+    "sw_dir_cluster_4_mtu57": [
+      "minmax",
+      1.5814340549045138,
+      733.3112048339843
+    ],
+    "sw_dir_cluster_4_mtu58": [
+      "minmax",
+      1.5814340549045138,
+      733.3112048339843
+    ],
+    "sw_dir_cluster_4_mtu59": [
+      "minmax",
+      1.5814340549045138,
+      733.3112048339843
+    ],
+    "sw_dir_cluster_4_mtu60": [
+      "minmax",
+      0.9568472629123264,
+      668.8135694037543
+    ],
+    "sw_dir_cluster_4_mtu61": [
+      "minmax",
+      0.9568472629123264,
+      668.8135694037543
+    ],
+    "sw_dir_cluster_4_mtu62": [
+      "minmax",
+      0.9568472629123264,
+      668.8135694037543
+    ],
+    "sw_dir_cluster_4_mtu63": [
+      "minmax",
+      0.9568472629123264,
+      668.8135694037543
+    ],
+    "sw_dir_cluster_4_mtu64": [
+      "minmax",
+      0.0,
+      563.0694097222222
+    ],
+    "sw_dir_cluster_4_mtu65": [
+      "minmax",
+      0.0,
+      563.0694097222222
+    ],
+    "sw_dir_cluster_4_mtu66": [
+      "minmax",
+      0.0,
+      563.0694097222222
+    ],
+    "sw_dir_cluster_4_mtu67": [
+      "minmax",
+      0.0,
+      563.0694097222222
+    ],
+    "sw_dir_cluster_4_mtu68": [
+      "minmax",
+      0.0,
+      432.5694097222223
+    ],
+    "sw_dir_cluster_4_mtu69": [
+      "minmax",
+      0.0,
+      432.5694097222223
+    ],
+    "sw_dir_cluster_4_mtu70": [
+      "minmax",
+      0.0,
+      432.5694097222223
+    ],
+    "sw_dir_cluster_4_mtu71": [
+      "minmax",
+      0.0,
+      432.5694097222223
+    ],
+    "sw_dir_cluster_4_mtu72": [
+      "minmax",
+      0.0,
+      286.1081076388889
+    ],
+    "sw_dir_cluster_4_mtu73": [
+      "minmax",
+      0.0,
+      286.1081076388889
+    ],
+    "sw_dir_cluster_4_mtu74": [
+      "minmax",
+      0.0,
+      286.1081076388889
+    ],
+    "sw_dir_cluster_4_mtu75": [
+      "minmax",
+      0.0,
+      286.1081076388889
+    ],
+    "sw_dir_cluster_4_mtu76": [
+      "minmax",
+      0.0,
+      145.35269097222223
+    ],
+    "sw_dir_cluster_4_mtu77": [
+      "minmax",
+      0.0,
+      145.35269097222223
+    ],
+    "sw_dir_cluster_4_mtu78": [
+      "minmax",
+      0.0,
+      145.35269097222223
+    ],
+    "sw_dir_cluster_4_mtu79": [
+      "minmax",
+      0.0,
+      145.35269097222223
+    ],
+    "sw_dir_cluster_4_mtu80": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu81": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu82": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu83": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu84": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu85": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu86": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu87": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu88": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu89": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu90": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu91": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu92": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu93": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu94": [
+      "zero"
+    ],
+    "sw_dir_cluster_4_mtu95": [
+      "zero"
+    ],
+    "price_d1_mtu_00": [
+      "asinh_robust",
+      104.0,
+      29.548262214816646
+    ],
+    "price_d1_mtu_01": [
+      "asinh_robust",
+      101.46000000000001,
+      27.54674921983407
+    ],
+    "price_d1_mtu_02": [
+      "asinh_robust",
+      100.095,
+      27.324358887058242
+    ],
+    "price_d1_mtu_03": [
+      "asinh_robust",
+      99.485,
+      27.472619108908805
+    ],
+    "price_d1_mtu_04": [
+      "asinh_robust",
+      99.22,
+      26.90181725478414
+    ],
+    "price_d1_mtu_05": [
+      "asinh_robust",
+      96.685,
+      26.11603807897618
+    ],
+    "price_d1_mtu_06": [
+      "asinh_robust",
+      96.7,
+      26.43479755595489
+    ],
+    "price_d1_mtu_07": [
+      "asinh_robust",
+      95.525,
+      25.723148491072195
+    ],
+    "price_d1_mtu_08": [
+      "asinh_robust",
+      95.5,
+      26.11603807897617
+    ],
+    "price_d1_mtu_09": [
+      "asinh_robust",
+      94.59,
+      26.857339188228973
+    ],
+    "price_d1_mtu_10": [
+      "asinh_robust",
+      94.425,
+      26.02708194586584
+    ],
+    "price_d1_mtu_11": [
+      "asinh_robust",
+      94.25999999999999,
+      25.47110611392625
+    ],
+    "price_d1_mtu_12": [
+      "asinh_robust",
+      93.61500000000001,
+      25.018912437282033
+    ],
+    "price_d1_mtu_13": [
+      "asinh_robust",
+      92.95,
+      25.32284589207568
+    ],
+    "price_d1_mtu_14": [
+      "asinh_robust",
+      93.095,
+      25.018912437282044
+    ],
+    "price_d1_mtu_15": [
+      "asinh_robust",
+      93.165,
+      25.64901838014692
+    ],
+    "price_d1_mtu_16": [
+      "asinh_robust",
+      94.22,
+      25.678670424517026
+    ],
+    "price_d1_mtu_17": [
+      "asinh_robust",
+      94.5,
+      26.086386034606065
+    ],
+    "price_d1_mtu_18": [
+      "asinh_robust",
+      94.88,
+      26.375493467214657
+    ],
+    "price_d1_mtu_19": [
+      "asinh_robust",
+      95.38,
+      26.2568852897342
+    ],
+    "price_d1_mtu_20": [
+      "asinh_robust",
+      97.875,
+      25.500758158296357
+    ],
+    "price_d1_mtu_21": [
+      "asinh_robust",
+      98.28,
+      25.782452579812418
+    ],
+    "price_d1_mtu_22": [
+      "asinh_robust",
+      99.4,
+      25.952951834940567
+    ],
+    "price_d1_mtu_23": [
+      "asinh_robust",
+      101.48,
+      26.627535844360622
+    ],
+    "price_d1_mtu_24": [
+      "asinh_robust",
+      109.41,
+      35.493497111024105
+    ],
+    "price_d1_mtu_25": [
+      "asinh_robust",
+      113.05,
+      36.390471453219995
+    ],
+    "price_d1_mtu_26": [
+      "asinh_robust",
+      114.875,
+      37.17625062902796
+    ],
+    "price_d1_mtu_27": [
+      "asinh_robust",
+      115.91,
+      36.90196921860444
+    ],
+    "price_d1_mtu_28": [
+      "asinh_robust",
+      122.875,
+      45.7308654298053
+    ],
+    "price_d1_mtu_29": [
+      "asinh_robust",
+      122.53999999999999,
+      44.685630865758846
+    ],
+    "price_d1_mtu_30": [
+      "asinh_robust",
+      122.00999999999999,
+      43.36611489128886
+    ],
+    "price_d1_mtu_31": [
+      "asinh_robust",
+      119.935,
+      41.53510115143442
+    ],
+    "price_d1_mtu_32": [
+      "asinh_robust",
+      123.045,
+      50.23797617406233
+    ],
+    "price_d1_mtu_33": [
+      "asinh_robust",
+      118.33000000000001,
+      43.38835392456645
+    ],
+    "price_d1_mtu_34": [
+      "asinh_robust",
+      113.32499999999999,
+      40.727082942348886
+    ],
+    "price_d1_mtu_35": [
+      "asinh_robust",
+      107.17,
+      36.62027479708837
+    ],
+    "price_d1_mtu_36": [
+      "asinh_robust",
+      108.53,
+      43.81089555684054
+    ],
+    "price_d1_mtu_37": [
+      "asinh_robust",
+      102.025,
+      39.46687105661911
+    ],
+    "price_d1_mtu_38": [
+      "asinh_robust",
+      96.405,
+      40.71225692016383
+    ],
+    "price_d1_mtu_39": [
+      "asinh_robust",
+      91.02000000000001,
+      41.3423628630287
+    ],
+    "price_d1_mtu_40": [
+      "asinh_robust",
+      92.39,
+      51.134950516258215
+    ],
+    "price_d1_mtu_41": [
+      "asinh_robust",
+      85.97999999999999,
+      51.24614568264615
+    ],
+    "price_d1_mtu_42": [
+      "asinh_robust",
+      82.44,
+      50.779125983816876
+    ],
+    "price_d1_mtu_43": [
+      "asinh_robust",
+      77.985,
+      51.41664493777427
+    ],
+    "price_d1_mtu_44": [
+      "asinh_robust",
+      77.89,
+      62.3804883436232
+    ],
+    "price_d1_mtu_45": [
+      "asinh_robust",
+      73.965,
+      61.3500798017618
+    ],
+    "price_d1_mtu_46": [
+      "asinh_robust",
+      69.92500000000001,
+      65.1900195476913
+    ],
+    "price_d1_mtu_47": [
+      "asinh_robust",
+      65.125,
+      69.62300018102307
+    ],
+    "price_d1_mtu_48": [
+      "asinh_robust",
+      62.88,
+      70.927690133308
+    ],
+    "price_d1_mtu_49": [
+      "asinh_robust",
+      58.765,
+      72.121184919205
+    ],
+    "price_d1_mtu_50": [
+      "asinh_robust",
+      53.96,
+      73.10711539451124
+    ],
+    "price_d1_mtu_51": [
+      "asinh_robust",
+      50.015,
+      73.61861315989566
+    ],
+    "price_d1_mtu_52": [
+      "asinh_robust",
+      48.53,
+      71.95068566407686
+    ],
+    "price_d1_mtu_53": [
+      "asinh_robust",
+      46.91,
+      69.56369609228284
+    ],
+    "price_d1_mtu_54": [
+      "asinh_robust",
+      42.82,
+      64.07806788381211
+    ],
+    "price_d1_mtu_55": [
+      "asinh_robust",
+      42.315,
+      64.32269724986554
+    ],
+    "price_d1_mtu_56": [
+      "asinh_robust",
+      44.58,
+      66.12405894534984
+    ],
+    "price_d1_mtu_57": [
+      "asinh_robust",
+      50.115,
+      74.29319716931572
+    ],
+    "price_d1_mtu_58": [
+      "asinh_robust",
+      53.125,
+      78.17761498180039
+    ],
+    "price_d1_mtu_59": [
+      "asinh_robust",
+      59.129999999999995,
+      81.06868930788633
+    ],
+    "price_d1_mtu_60": [
+      "asinh_robust",
+      63.34,
+      71.6912302758384
+    ],
+    "price_d1_mtu_61": [
+      "asinh_robust",
+      69.80000000000001,
+      71.46142693197
+    ],
+    "price_d1_mtu_62": [
+      "asinh_robust",
+      75.63,
+      74.15976296965022
+    ],
+    "price_d1_mtu_63": [
+      "asinh_robust",
+      81.275,
+      75.01225924529093
+    ],
+    "price_d1_mtu_64": [
+      "asinh_robust",
+      79.29499999999999,
+      62.79561696480478
+    ],
+    "price_d1_mtu_65": [
+      "asinh_robust",
+      85.05,
+      61.45386195705721
+    ],
+    "price_d1_mtu_66": [
+      "asinh_robust",
+      93.65,
+      57.06535939028062
+    ],
+    "price_d1_mtu_67": [
+      "asinh_robust",
+      101.785,
+      59.5709571395551
+    ],
+    "price_d1_mtu_68": [
+      "asinh_robust",
+      98.44,
+      45.50847509702944
+    ],
+    "price_d1_mtu_69": [
+      "asinh_robust",
+      105.58500000000001,
+      44.66339183248124
+    ],
+    "price_d1_mtu_70": [
+      "asinh_robust",
+      113.88999999999999,
+      46.79092601603678
+    ],
+    "price_d1_mtu_71": [
+      "asinh_robust",
+      124.19,
+      51.80953452567825
+    ],
+    "price_d1_mtu_72": [
+      "asinh_robust",
+      118.57,
+      38.377158426017495
+    ],
+    "price_d1_mtu_73": [
+      "asinh_robust",
+      122.88499999999999,
+      38.651439836441035
+    ],
+    "price_d1_mtu_74": [
+      "asinh_robust",
+      129.16500000000002,
+      43.45507102439922
+    ],
+    "price_d1_mtu_75": [
+      "asinh_robust",
+      133.36,
+      50.957038250037535
+    ],
+    "price_d1_mtu_76": [
+      "asinh_robust",
+      134.98000000000002,
+      39.4298060011565
+    ],
+    "price_d1_mtu_77": [
+      "asinh_robust",
+      137.54500000000002,
+      42.64705281531365
+    ],
+    "price_d1_mtu_78": [
+      "asinh_robust",
+      140.12,
+      46.079276951154114
+    ],
+    "price_d1_mtu_79": [
+      "asinh_robust",
+      141.32,
+      50.80877802818697
+    ],
+    "price_d1_mtu_80": [
+      "asinh_robust",
+      141.775,
+      44.48547956626059
+    ],
+    "price_d1_mtu_81": [
+      "asinh_robust",
+      140.94,
+      44.95249926508985
+    ],
+    "price_d1_mtu_82": [
+      "asinh_robust",
+      137.6,
+      46.07927695115411
+    ],
+    "price_d1_mtu_83": [
+      "asinh_robust",
+      135.2,
+      47.732378424787846
+    ],
+    "price_d1_mtu_84": [
+      "asinh_robust",
+      129.815,
+      37.89531270500319
+    ],
+    "price_d1_mtu_85": [
+      "asinh_robust",
+      127.93,
+      38.881243180309426
+    ],
+    "price_d1_mtu_86": [
+      "asinh_robust",
+      125.075,
+      37.176250629027976
+    ],
+    "price_d1_mtu_87": [
+      "asinh_robust",
+      122.405,
+      38.28078928181464
+    ],
+    "price_d1_mtu_88": [
+      "asinh_robust",
+      120.0,
+      31.208776699542927
+    ],
+    "price_d1_mtu_89": [
+      "asinh_robust",
+      117.305,
+      30.49712763466024
+    ],
+    "price_d1_mtu_90": [
+      "asinh_robust",
+      115.745,
+      30.16354213549647
+    ],
+    "price_d1_mtu_91": [
+      "asinh_robust",
+      113.155,
+      29.918912769443047
+    ],
+    "price_d1_mtu_92": [
+      "asinh_robust",
+      107.695,
+      27.76913955260992
+    ],
+    "price_d1_mtu_93": [
+      "asinh_robust",
+      105.08500000000001,
+      27.050077476634716
+    ],
+    "price_d1_mtu_94": [
+      "asinh_robust",
+      103.64,
+      27.35401093142836
+    ],
+    "price_d1_mtu_95": [
+      "asinh_robust",
+      102.235,
+      28.436310550937446
+    ],
+    "price_d2_mtu_00": [
+      "asinh_robust",
+      103.975,
+      29.548262214816646
+    ],
+    "price_d2_mtu_01": [
+      "asinh_robust",
+      101.44,
+      27.576401264204197
+    ],
+    "price_d2_mtu_02": [
+      "asinh_robust",
+      100.02000000000001,
+      27.383662975798444
+    ],
+    "price_d2_mtu_03": [
+      "asinh_robust",
+      99.33,
+      27.242815765040437
+    ],
+    "price_d2_mtu_04": [
+      "asinh_robust",
+      99.08500000000001,
+      26.80544811058128
+    ],
+    "price_d2_mtu_05": [
+      "asinh_robust",
+      96.59,
+      26.041907968050904
+    ],
+    "price_d2_mtu_06": [
+      "asinh_robust",
+      96.67500000000001,
+      26.397732500492264
+    ],
+    "price_d2_mtu_07": [
+      "asinh_robust",
+      95.41,
+      25.723148491072195
+    ],
+    "price_d2_mtu_08": [
+      "asinh_robust",
+      95.38499999999999,
+      26.197581200993998
+    ],
+    "price_d2_mtu_09": [
+      "asinh_robust",
+      94.475,
+      26.909230265876662
+    ],
+    "price_d2_mtu_10": [
+      "asinh_robust",
+      94.365,
+      26.093799045698585
+    ],
+    "price_d2_mtu_11": [
+      "asinh_robust",
+      94.06,
+      25.55264923594405
+    ],
+    "price_d2_mtu_12": [
+      "asinh_robust",
+      93.45,
+      25.018912437282033
+    ],
+    "price_d2_mtu_13": [
+      "asinh_robust",
+      92.945,
+      25.32284589207568
+    ],
+    "price_d2_mtu_14": [
+      "asinh_robust",
+      92.98,
+      25.100455559299842
+    ],
+    "price_d2_mtu_15": [
+      "asinh_robust",
+      93.105,
+      25.64901838014692
+    ],
+    "price_d2_mtu_16": [
+      "asinh_robust",
+      94.195,
+      25.66384440233197
+    ],
+    "price_d2_mtu_17": [
+      "asinh_robust",
+      94.36500000000001,
+      26.138277112253768
+    ],
+    "price_d2_mtu_18": [
+      "asinh_robust",
+      94.83500000000001,
+      26.34584142284455
+    ],
+    "price_d2_mtu_19": [
+      "asinh_robust",
+      95.33500000000001,
+      26.197581200993977
+    ],
+    "price_d2_mtu_20": [
+      "asinh_robust",
+      97.795,
+      25.411802025186017
+    ],
+    "price_d2_mtu_21": [
+      "asinh_robust",
+      98.265,
+      25.782452579812418
+    ],
+    "price_d2_mtu_22": [
+      "asinh_robust",
+      99.385,
+      25.960364846033087
+    ],
+    "price_d2_mtu_23": [
+      "asinh_robust",
+      101.44,
+      26.634948855453143
+    ],
+    "price_d2_mtu_24": [
+      "asinh_robust",
+      109.32499999999999,
+      35.38971495572871
+    ],
+    "price_d2_mtu_25": [
+      "asinh_robust",
+      112.955,
+      36.52390565288551
+    ],
+    "price_d2_mtu_26": [
+      "asinh_robust",
+      114.77,
+      37.13918557356534
+    ],
+    "price_d2_mtu_27": [
+      "asinh_robust",
+      115.75,
+      36.672165874736066
+    ],
+    "price_d2_mtu_28": [
+      "asinh_robust",
+      122.795,
+      45.84947360728574
+    ],
+    "price_d2_mtu_29": [
+      "asinh_robust",
+      122.38,
+      44.70045688794389
+    ],
+    "price_d2_mtu_30": [
+      "asinh_robust",
+      121.91499999999999,
+      43.36611489128886
+    ],
+    "price_d2_mtu_31": [
+      "asinh_robust",
+      119.91,
+      41.53510115143443
+    ],
+    "price_d2_mtu_32": [
+      "asinh_robust",
+      123.035,
+      50.23797617406233
+    ],
+    "price_d2_mtu_33": [
+      "asinh_robust",
+      118.14500000000001,
+      43.50696210204686
+    ],
+    "price_d2_mtu_34": [
+      "asinh_robust",
+      113.22,
+      40.682604875793714
+    ],
+    "price_d2_mtu_35": [
+      "asinh_robust",
+      107.005,
+      36.56097070834816
+    ],
+    "price_d2_mtu_36": [
+      "asinh_robust",
+      108.5,
+      43.72935243482274
+    ],
+    "price_d2_mtu_37": [
+      "asinh_robust",
+      101.89,
+      39.259306746028344
+    ],
+    "price_d2_mtu_38": [
+      "asinh_robust",
+      96.36,
+      40.02284688855872
+    ],
+    "price_d2_mtu_39": [
+      "asinh_robust",
+      90.97,
+      41.03101639714254
+    ],
+    "price_d2_mtu_40": [
+      "asinh_robust",
+      92.07,
+      50.93479921675995
+    ],
+    "price_d2_mtu_41": [
+      "asinh_robust",
+      85.94999999999999,
+      51.20166761609098
+    ],
+    "price_d2_mtu_42": [
+      "asinh_robust",
+      82.44,
+      50.50484457339333
+    ],
+    "price_d2_mtu_43": [
+      "asinh_robust",
+      77.985,
+      51.08305943861051
+    ],
+    "price_d2_mtu_44": [
+      "asinh_robust",
+      77.89,
+      62.26929317723527
+    ],
+    "price_d2_mtu_45": [
+      "asinh_robust",
+      73.965,
+      61.14992850226355
+    ],
+    "price_d2_mtu_46": [
+      "asinh_robust",
+      69.92500000000001,
+      64.50060951608621
+    ],
+    "price_d2_mtu_47": [
+      "asinh_robust",
+      65.125,
+      69.05961133799093
+    ],
+    "price_d2_mtu_48": [
+      "asinh_robust",
+      62.88,
+      70.6904737783471
+    ],
+    "price_d2_mtu_49": [
+      "asinh_robust",
+      58.765,
+      72.00998975281709
+    ],
+    "price_d2_mtu_50": [
+      "asinh_robust",
+      53.96,
+      72.95885517266068
+    ],
+    "price_d2_mtu_51": [
+      "asinh_robust",
+      50.015,
+      73.54448304897039
+    ],
+    "price_d2_mtu_52": [
+      "asinh_robust",
+      48.53,
+      71.95068566407686
+    ],
+    "price_d2_mtu_53": [
+      "asinh_robust",
+      46.91,
+      69.56369609228284
+    ],
+    "price_d2_mtu_54": [
+      "asinh_robust",
+      42.82,
+      64.07065487271959
+    ],
+    "price_d2_mtu_55": [
+      "asinh_robust",
+      42.315,
+      64.30045821658796
+    ],
+    "price_d2_mtu_56": [
+      "asinh_robust",
+      44.58,
+      66.12405894534984
+    ],
+    "price_d2_mtu_57": [
+      "asinh_robust",
+      50.115,
+      74.2857841582232
+    ],
+    "price_d2_mtu_58": [
+      "asinh_robust",
+      53.125,
+      77.9403986268395
+    ],
+    "price_d2_mtu_59": [
+      "asinh_robust",
+      59.129999999999995,
+      80.97232016368345
+    ],
+    "price_d2_mtu_60": [
+      "asinh_robust",
+      63.34,
+      71.66899124256081
+    ],
+    "price_d2_mtu_61": [
+      "asinh_robust",
+      69.80000000000001,
+      71.32057972121197
+    ],
+    "price_d2_mtu_62": [
+      "asinh_robust",
+      75.63,
+      74.0263287699847
+    ],
+    "price_d2_mtu_63": [
+      "asinh_robust",
+      81.275,
+      74.61936965738695
+    ],
+    "price_d2_mtu_64": [
+      "asinh_robust",
+      79.29499999999999,
+      62.699247820601926
+    ],
+    "price_d2_mtu_65": [
+      "asinh_robust",
+      85.05,
+      60.94236419167277
+    ],
+    "price_d2_mtu_66": [
+      "asinh_robust",
+      93.65,
+      56.924512179522594
+    ],
+    "price_d2_mtu_67": [
+      "asinh_robust",
+      101.63999999999999,
+      59.72663037249819
+    ],
+    "price_d2_mtu_68": [
+      "asinh_robust",
+      98.44,
+      45.189715620050755
+    ],
+    "price_d2_mtu_69": [
+      "asinh_robust",
+      105.58500000000001,
+      44.44841451079793
+    ],
+    "price_d2_mtu_70": [
+      "asinh_robust",
+      113.66,
+      46.44992750578051
+    ],
+    "price_d2_mtu_71": [
+      "asinh_robust",
+      124.12,
+      51.676100326012765
+    ],
+    "price_d2_mtu_72": [
+      "asinh_robust",
+      118.53999999999999,
+      38.12511604887156
+    ],
+    "price_d2_mtu_73": [
+      "asinh_robust",
+      122.685,
+      38.35491939273993
+    ],
+    "price_d2_mtu_74": [
+      "asinh_robust",
+      128.89499999999998,
+      43.06218143649521
+    ],
+    "price_d2_mtu_75": [
+      "asinh_robust",
+      133.26999999999998,
+      50.823604050372026
+    ],
+    "price_d2_mtu_76": [
+      "asinh_robust",
+      134.91500000000002,
+      39.33343685695364
+    ],
+    "price_d2_mtu_77": [
+      "asinh_robust",
+      137.41000000000003,
+      42.61740077094353
+    ],
+    "price_d2_mtu_78": [
+      "asinh_robust",
+      140.065,
+      45.9977338291363
+    ],
+    "price_d2_mtu_79": [
+      "asinh_robust",
+      141.14,
+      50.62345275087375
+    ],
+    "price_d2_mtu_80": [
+      "asinh_robust",
+      141.575,
+      44.552196666093344
+    ],
+    "price_d2_mtu_81": [
+      "asinh_robust",
+      140.75,
+      44.67080484357379
+    ],
+    "price_d2_mtu_82": [
+      "asinh_robust",
+      137.475,
+      45.8939516738409
+    ],
+    "price_d2_mtu_83": [
+      "asinh_robust",
+      135.015,
+      47.6953133693252
+    ],
+    "price_d2_mtu_84": [
+      "asinh_robust",
+      129.585,
+      38.110290026686506
+    ],
+    "price_d2_mtu_85": [
+      "asinh_robust",
+      127.82,
+      38.718156936273786
+    ],
+    "price_d2_mtu_86": [
+      "asinh_robust",
+      125.03,
+      37.13918557356533
+    ],
+    "price_d2_mtu_87": [
+      "asinh_robust",
+      122.13,
+      38.28820229290717
+    ],
+    "price_d2_mtu_88": [
+      "asinh_robust",
+      119.94,
+      31.119820566432587
+    ],
+    "price_d2_mtu_89": [
+      "asinh_robust",
+      117.215,
+      30.49712763466024
+    ],
+    "price_d2_mtu_90": [
+      "asinh_robust",
+      115.63499999999999,
+      30.000455891460835
+    ],
+    "price_d2_mtu_91": [
+      "asinh_robust",
+      113.0,
+      29.948564813813164
+    ],
+    "price_d2_mtu_92": [
+      "asinh_robust",
+      107.515,
+      27.76913955260992
+    ],
+    "price_d2_mtu_93": [
+      "asinh_robust",
+      105.045,
+      26.99077338789448
+    ],
+    "price_d2_mtu_94": [
+      "asinh_robust",
+      103.605,
+      27.35401093142836
+    ],
+    "price_d2_mtu_95": [
+      "asinh_robust",
+      102.12,
+      28.33252839564206
+    ],
+    "price_d7_mtu_00": [
+      "asinh_robust",
+      103.975,
+      29.46671909279884
+    ],
+    "price_d7_mtu_01": [
+      "asinh_robust",
+      101.44,
+      27.509684164371443
+    ],
+    "price_d7_mtu_02": [
+      "asinh_robust",
+      100.02000000000001,
+      27.279880820503074
+    ],
+    "price_d7_mtu_03": [
+      "asinh_robust",
+      99.33,
+      27.22798974285538
+    ],
+    "price_d7_mtu_04": [
+      "asinh_robust",
+      99.08500000000001,
+      26.538579711250282
+    ],
+    "price_d7_mtu_05": [
+      "asinh_robust",
+      96.59,
+      25.93071280166297
+    ],
+    "price_d7_mtu_06": [
+      "asinh_robust",
+      96.67500000000001,
+      26.10862506788366
+    ],
+    "price_d7_mtu_07": [
+      "asinh_robust",
+      95.41,
+      25.671257413424506
+    ],
+    "price_d7_mtu_08": [
+      "asinh_robust",
+      95.38499999999999,
+      26.06414700132848
+    ],
+    "price_d7_mtu_09": [
+      "asinh_robust",
+      94.475,
+      26.086386034606054
+    ],
+    "price_d7_mtu_10": [
+      "asinh_robust",
+      94.365,
+      25.55264923594405
+    ],
+    "price_d7_mtu_11": [
+      "asinh_robust",
+      94.06,
+      25.24130277005788
+    ],
+    "price_d7_mtu_12": [
+      "asinh_robust",
+      93.45,
+      24.574131771730347
+    ],
+    "price_d7_mtu_13": [
+      "asinh_robust",
+      92.945,
+      24.996673404004458
+    ],
+    "price_d7_mtu_14": [
+      "asinh_robust",
+      92.98,
+      24.72980500467344
+    ],
+    "price_d7_mtu_15": [
+      "asinh_robust",
+      93.105,
+      25.05597749274467
+    ],
+    "price_d7_mtu_16": [
+      "asinh_robust",
+      94.195,
+      25.434041058463592
+    ],
+    "price_d7_mtu_17": [
+      "asinh_robust",
+      94.36500000000001,
+      25.863995701830238
+    ],
+    "price_d7_mtu_18": [
+      "asinh_robust",
+      94.83500000000001,
+      25.73797451325726
+    ],
+    "price_d7_mtu_19": [
+      "asinh_robust",
+      95.33500000000001,
+      25.952951834940556
+    ],
+    "price_d7_mtu_20": [
+      "asinh_robust",
+      97.795,
+      25.13752061476248
+    ],
+    "price_d7_mtu_21": [
+      "asinh_robust",
+      98.265,
+      25.293193847705574
+    ],
+    "price_d7_mtu_22": [
+      "asinh_robust",
+      99.34,
+      25.715735479979674
+    ],
+    "price_d7_mtu_23": [
+      "asinh_robust",
+      101.415,
+      26.47927562251006
+    ],
+    "price_d7_mtu_24": [
+      "asinh_robust",
+      109.145,
+      35.01165139000978
+    ],
+    "price_d7_mtu_25": [
+      "asinh_robust",
+      112.45500000000001,
+      36.13101606498154
+    ],
+    "price_d7_mtu_26": [
+      "asinh_robust",
+      114.43,
+      36.805600074401575
+    ],
+    "price_d7_mtu_27": [
+      "asinh_robust",
+      115.475,
+      36.57579673053319
+    ],
+    "price_d7_mtu_28": [
+      "asinh_robust",
+      122.68,
+      45.29349777534615
+    ],
+    "price_d7_mtu_29": [
+      "asinh_robust",
+      122.225,
+      44.470653544075525
+    ],
+    "price_d7_mtu_30": [
+      "asinh_robust",
+      121.75999999999999,
+      42.66187883749869
+    ],
+    "price_d7_mtu_31": [
+      "asinh_robust",
+      119.615,
+      41.44614501832411
+    ],
+    "price_d7_mtu_32": [
+      "asinh_robust",
+      122.85,
+      49.62269625338251
+    ],
+    "price_d7_mtu_33": [
+      "asinh_robust",
+      117.88,
+      43.15113756960555
+    ],
+    "price_d7_mtu_34": [
+      "asinh_robust",
+      113.1,
+      40.16369409931675
+    ],
+    "price_d7_mtu_35": [
+      "asinh_robust",
+      107.005,
+      36.24221123136945
+    ],
+    "price_d7_mtu_36": [
+      "asinh_robust",
+      108.5,
+      43.57367920187964
+    ],
+    "price_d7_mtu_37": [
+      "asinh_robust",
+      101.89,
+      38.962786302327224
+    ],
+    "price_d7_mtu_38": [
+      "asinh_robust",
+      96.36,
+      39.47428406771165
+    ],
+    "price_d7_mtu_39": [
+      "asinh_robust",
+      90.97,
+      40.393497443185126
+    ],
+    "price_d7_mtu_40": [
+      "asinh_robust",
+      92.07,
+      50.03041186347154
+    ],
+    "price_d7_mtu_41": [
+      "asinh_robust",
+      85.94999999999999,
+      50.77912598381687
+    ],
+    "price_d7_mtu_42": [
+      "asinh_robust",
+      82.44,
+      50.32693230717265
+    ],
+    "price_d7_mtu_43": [
+      "asinh_robust",
+      77.985,
+      50.70499587289158
+    ],
+    "price_d7_mtu_44": [
+      "asinh_robust",
+      77.89,
+      60.31967125990042
+    ],
+    "price_d7_mtu_45": [
+      "asinh_robust",
+      73.965,
+      60.88306010293254
+    ],
+    "price_d7_mtu_46": [
+      "asinh_robust",
+      69.92500000000001,
+      64.17443702801496
+    ],
+    "price_d7_mtu_47": [
+      "asinh_robust",
+      65.125,
+      68.39244033966341
+    ],
+    "price_d7_mtu_48": [
+      "asinh_robust",
+      62.88,
+      69.98623772455694
+    ],
+    "price_d7_mtu_49": [
+      "asinh_robust",
+      58.765,
+      71.92103361970676
+    ],
+    "price_d7_mtu_50": [
+      "asinh_robust",
+      53.96,
+      72.80318193971758
+    ],
+    "price_d7_mtu_51": [
+      "asinh_robust",
+      50.015,
+      73.54448304897039
+    ],
+    "price_d7_mtu_52": [
+      "asinh_robust",
+      48.53,
+      71.95068566407686
+    ],
+    "price_d7_mtu_53": [
+      "asinh_robust",
+      46.91,
+      69.56369609228284
+    ],
+    "price_d7_mtu_54": [
+      "asinh_robust",
+      42.82,
+      64.07065487271959
+    ],
+    "price_d7_mtu_55": [
+      "asinh_robust",
+      42.315,
+      64.30045821658796
+    ],
+    "price_d7_mtu_56": [
+      "asinh_robust",
+      44.58,
+      66.12405894534984
+    ],
+    "price_d7_mtu_57": [
+      "asinh_robust",
+      50.115,
+      74.27837114713066
+    ],
+    "price_d7_mtu_58": [
+      "asinh_robust",
+      53.125,
+      77.74766033843377
+    ],
+    "price_d7_mtu_59": [
+      "asinh_robust",
+      59.129999999999995,
+      80.93525510822082
+    ],
+    "price_d7_mtu_60": [
+      "asinh_robust",
+      63.34,
+      71.63192618709816
+    ],
+    "price_d7_mtu_61": [
+      "asinh_robust",
+      69.80000000000001,
+      71.12784143280624
+    ],
+    "price_d7_mtu_62": [
+      "asinh_robust",
+      75.63,
+      73.86324252594909
+    ],
+    "price_d7_mtu_63": [
+      "asinh_robust",
+      81.275,
+      74.21906705839044
+    ],
+    "price_d7_mtu_64": [
+      "asinh_robust",
+      79.29499999999999,
+      62.699247820601926
+    ],
+    "price_d7_mtu_65": [
+      "asinh_robust",
+      85.05,
+      60.42345341519581
+    ],
+    "price_d7_mtu_66": [
+      "asinh_robust",
+      93.65,
+      56.79849099094962
+    ],
+    "price_d7_mtu_67": [
+      "asinh_robust",
+      101.63999999999999,
+      59.4968270286298
+    ],
+    "price_d7_mtu_68": [
+      "asinh_robust",
+      98.44,
+      44.90802119853469
+    ],
+    "price_d7_mtu_69": [
+      "asinh_robust",
+      105.58500000000001,
+      44.34463235550255
+    ],
+    "price_d7_mtu_70": [
+      "asinh_robust",
+      113.66,
+      46.42027546141039
+    ],
+    "price_d7_mtu_71": [
+      "asinh_robust",
+      123.695,
+      50.586387695411126
+    ],
+    "price_d7_mtu_72": [
+      "asinh_robust",
+      118.53999999999999,
+      37.72481344987505
+    ],
+    "price_d7_mtu_73": [
+      "asinh_robust",
+      122.685,
+      38.184420137611774
+    ],
+    "price_d7_mtu_74": [
+      "asinh_robust",
+      128.845,
+      42.92133422573718
+    ],
+    "price_d7_mtu_75": [
+      "asinh_robust",
+      133.14499999999998,
+      50.65310479524389
+    ],
+    "price_d7_mtu_76": [
+      "asinh_robust",
+      134.755,
+      38.955373291234686
+    ],
+    "price_d7_mtu_77": [
+      "asinh_robust",
+      137.245,
+      42.44690151581538
+    ],
+    "price_d7_mtu_78": [
+      "asinh_robust",
+      140.025,
+      45.61225725232485
+    ],
+    "price_d7_mtu_79": [
+      "asinh_robust",
+      140.945,
+      50.06747691893416
+    ],
+    "price_d7_mtu_80": [
+      "asinh_robust",
+      141.45,
+      44.0332858896164
+    ],
+    "price_d7_mtu_81": [
+      "asinh_robust",
+      140.04500000000002,
+      43.78865652356295
+    ],
+    "price_d7_mtu_82": [
+      "asinh_robust",
+      137.06,
+      45.271258742068554
+    ],
+    "price_d7_mtu_83": [
+      "asinh_robust",
+      134.825,
+      46.316493306114985
+    ],
+    "price_d7_mtu_84": [
+      "asinh_robust",
+      129.345,
+      38.0583989490388
+    ],
+    "price_d7_mtu_85": [
+      "asinh_robust",
+      127.495,
+      38.02133389357617
+    ],
+    "price_d7_mtu_86": [
+      "asinh_robust",
+      125.005,
+      37.07246847373257
+    ],
+    "price_d7_mtu_87": [
+      "asinh_robust",
+      121.64,
+      37.7396394720601
+    ],
+    "price_d7_mtu_88": [
+      "asinh_robust",
+      119.86,
+      30.964147333489503
+    ],
+    "price_d7_mtu_89": [
+      "asinh_robust",
+      117.155,
+      30.422997523734946
+    ],
+    "price_d7_mtu_90": [
+      "asinh_robust",
+      115.53,
+      29.644631359019517
+    ],
+    "price_d7_mtu_91": [
+      "asinh_robust",
+      112.85,
+      29.548262214816635
+    ],
+    "price_d7_mtu_92": [
+      "asinh_robust",
+      107.33500000000001,
+      26.508927666880165
+    ],
+    "price_d7_mtu_93": [
+      "asinh_robust",
+      105.04,
+      26.679426922008325
+    ],
+    "price_d7_mtu_94": [
+      "asinh_robust",
+      103.58,
+      27.272467809410553
+    ],
+    "price_d7_mtu_95": [
+      "asinh_robust",
+      102.07499999999999,
+      28.080486018496096
+    ],
+    "load_wa_max_d0": [
+      "robust",
+      63366.654732,
+      5609.4460136719445
+    ],
+    "load_wa_min_d0": [
+      "robust",
+      42675.324421,
+      3681.3102486407824
+    ],
+    "is_15min_market": [
+      "identity"
+    ],
+    "weekday_0": [
+      "identity"
+    ],
+    "weekday_1": [
+      "identity"
+    ],
+    "weekday_2": [
+      "identity"
+    ],
+    "weekday_3": [
+      "identity"
+    ],
+    "weekday_4": [
+      "identity"
+    ],
+    "weekday_5": [
+      "identity"
+    ],
+    "weekday_6": [
+      "identity"
+    ],
+    "is_holiday": [
+      "identity"
+    ],
+    "average_da_price_last_7d": [
+      "minmax",
+      46.207901785714284,
+      236.80306547619045
+    ]
+  }
+}
