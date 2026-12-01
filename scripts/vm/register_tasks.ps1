@@ -42,8 +42,8 @@
     Interactive (default): runs while the user is logged on (a disconnected
     RDP session counts as logged on; signing out stops the tasks). Needs no
     admin rights.
-    Password: runs whether or not the user is logged on; asks once for the
-    Windows password, which the Task Scheduler stores. Needs the right
+    Password: runs whether or not the user is logged on; asks once in the
+    console for the Windows password, which the Task Scheduler stores. Needs the right
     "Log on as a batch job" (usually granted to normal users).
     S4U: runs whether or not the user is logged on without storing a
     password; needs an elevated (administrator) shell.
@@ -166,11 +166,20 @@ foreach ($task in Get-ScheduledTask) {
 
 Write-Host "VM time zone: $($localZone.Id)"
 $user = "$env:USERDOMAIN\$env:USERNAME"
-$credential = $null
+$taskPassword = $null
 $principal = $null
 if ($LogonType -eq "Password") {
     if (-not $WhatIfPreference) {
-        $credential = Get-Credential -UserName $user -Message "Windows password of $user (stored by the Task Scheduler)"
+        # Console prompt instead of Get-Credential: the credential dialog does
+        # not appear in every remote session.
+        $secure = Read-Host -AsSecureString "Windows password of $user (stored by the Task Scheduler)"
+        $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+        try {
+            $taskPassword = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+        } finally {
+            [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+        }
+        if (-not $taskPassword) { throw "No password entered; nothing was registered." }
     }
 } else {
     $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType $LogonType -RunLevel Limited
@@ -203,8 +212,8 @@ foreach ($job in $jobs) {
             Description = "EPF custom-loss LSTM (Berlin $($job.Berlin)): run_slot.py $arguments"
             Force       = $true
         }
-        if ($credential) {
-            Register-ScheduledTask @common -User $user -Password $credential.GetNetworkCredential().Password | Out-Null
+        if ($LogonType -eq "Password") {
+            Register-ScheduledTask @common -User $user -Password $taskPassword | Out-Null
         } else {
             Register-ScheduledTask @common -Principal $principal | Out-Null
         }
