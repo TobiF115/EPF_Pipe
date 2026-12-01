@@ -123,9 +123,23 @@ if (-not $Python -or -not (Test-Path $Python)) {
     throw "No Python found. Pass it explicitly: -Python 'C:\path\to\python.exe'"
 }
 $Python = (Resolve-Path $Python).Path
-& $Python -c "import cfgrib, entsoe, pyarrow, xarray, pandas, numpy" 2>$null
-if ($LASTEXITCODE -ne 0) {
-    throw "$Python lacks pipeline packages. Install them: & '$Python' -m pip install cfgrib eccodes entsoe-py pyarrow xarray tzdata"
+# Smoke test: the slot runner must import. cfgrib is deliberately not imported
+# on its own: on some Windows VMs a bare `import cfgrib` fails to load the
+# ecCodes DLL although it works inside the pipeline (where other packages have
+# loaded the MSVC runtime first). Native stderr must not abort the script
+# (Windows PowerShell 5.1 turns it into an error under "Stop").
+$previousPreference = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+Push-Location $RepoRoot
+try {
+    $check = & $Python -c "import entsoe, pyarrow, xarray, pandas, numpy, pipeline.operational.slot_runner; print('ok')" 2>&1
+    $checkCode = $LASTEXITCODE
+} finally {
+    Pop-Location
+    $ErrorActionPreference = $previousPreference
+}
+if ($checkCode -ne 0) {
+    throw "$Python cannot import the pipeline: $($check | Select-Object -Last 3 | Out-String)"
 }
 Write-Host "Python: $Python"
 if (-not $WhatIfPreference) {
