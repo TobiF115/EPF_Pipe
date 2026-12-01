@@ -1,0 +1,137 @@
+<#
+.SYNOPSIS
+    Registers the daily custom-loss LSTM submissions in the Windows Task Scheduler.
+
+.DESCRIPTION
+    Six daily tasks. All times are Europe/Berlin (the Energy Arena deadlines):
+
+      06:30  --slot d1_0700                      deadline D-1 07:00
+      07:30  --slot d1_0800                      deadline D-1 08:00
+      08:30  --slot d1_0900                      deadline D-1 09:00
+      09:30  --slot d1_1000                      deadline D-1 10:00
+      10:30  --slot d1_1100                      deadline D-1 11:00
+      11:15  --slot d3_1200 d2_1200 d1_1200      deadlines 12:00 (D+3, D+2, D+1)
+
+    The VM may run in any time zone (e.g. Pacific Time). The Task Scheduler
+    fires in local time, and the difference to Berlin is not constant: the US
+    and the EU switch daylight saving time on different dates (Pacific is 9 h
+    behind Berlin, but only 8 h for about two weeks in March and one week in
+    October/November). Each trigger is therefore set to the EARLIEST local
+    equivalent of its Berlin time over the year, and run_slot.py --start-at
+    waits until the exact Berlin time (0 or 60 minutes). No re-registration
+    is needed when the clocks change.
+
+    The noon task replaces the former `run_pipeline.py --lstm-cl-daily` task
+    (same models and challenges 2/8 for D-1 12:00); the script warns if such
+    a task still exists.
+
+    Run once in an elevated PowerShell from the repository:
+        powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1
+    Show the computed times without registering:
+        powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1 -WhatIf
+    Remove the tasks again:
+        powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1 -Unregister
+
+.PARAMETER LogonType
+    S4U (default): runs whether or not the user is logged on (needs an
+    elevated shell to register). Interactive: only while the user is logged on.
+#>
+[CmdletBinding(SupportsShouldProcess = $true)]
+param(
+    [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path,
+    [string]$TaskPath = "\EPF\",
+    [ValidateSet("S4U", "Interactive")]
+    [string]$LogonType = "S4U",
+    [switch]$Unregister
+)
+$ErrorActionPreference = "Stop"
+
+# Berlin start times; Minutes = execution limit incl. a possible 60-minute DST wait.
+$jobs = @(
+    @{ Name = "LSTM_D1_0700"; Berlin = "06:30"; Args = "--slot d1_0700"; Minutes = 90 },
+    @{ Name = "LSTM_D1_0800"; Berlin = "07:30"; Args = "--slot d1_0800"; Minutes = 90 },
+    @{ Name = "LSTM_D1_0900"; Berlin = "08:30"; Args = "--slot d1_0900"; Minutes = 90 },
+    @{ Name = "LSTM_D1_1000"; Berlin = "09:30"; Args = "--slot d1_1000"; Minutes = 90 },
+    @{ Name = "LSTM_D1_1100"; Berlin = "10:30"; Args = "--slot d1_1100"; Minutes = 90 },
+    @{ Name = "LSTM_NOON_D3_D2_D1"; Berlin = "11:15"; Args = "--slot d3_1200 d2_1200 d1_1200"; Minutes = 105 }
+)
+
+if ($Unregister) {
+    foreach ($job in $jobs) {
+        Unregister-ScheduledTask -TaskName $job.Name -TaskPath $TaskPath -Confirm:$false -ErrorAction SilentlyContinue
+    }
+    Write-Host "Removed the EPF LSTM tasks from $TaskPath."
+    return
+}
+
+$berlinZone = [System.TimeZoneInfo]::FindSystemTimeZoneById("W. Europe Standard Time")
+$localZone = [System.TimeZoneInfo]::Local
+
+function Get-EarliestLocalTrigger([string]$berlinTime) {
+    # Earliest local time of day that corresponds to $berlinTime on any day of the next year.
+    $parts = $berlinTime.Split(":")
+    $minOffset = [double]::MaxValue
+    $maxOffset = [double]::MinValue
+    $day = (Get-Date).Date
+    for ($i = 0; $i -lt 366; $i++) {
+        $d = $day.AddDays($i)
+        $berlin = New-Object DateTime ($d.Year, $d.Month, $d.Day, [int]$parts[0], [int]$parts[1], 0, [DateTimeKind]::Unspecified)
+        $utc = [System.TimeZoneInfo]::ConvertTimeToUtc($berlin, $berlinZone)
+        $local = [System.TimeZoneInfo]::ConvertTimeFromUtc($utc, $localZone)
+        $offset = ($local - $berlin).TotalMinutes
+        if ($offset -lt $minOffset) { $minOffset = $offset }
+        if ($offset -gt $maxOffset) { $maxOffset = $offset }
+    }
+    $trigger = (Get-Date).Date.AddHours([int]$parts[0]).AddMinutes([int]$parts[1] + $minOffset)
+    return @{ At = $trigger; MaxWait = $maxOffset - $minOffset }
+}
+
+$wrapper = Join-Path $RepoRoot "scripts\vm\run_slot_task.cmd"
+$python = Join-Path $RepoRoot "forecast\Scripts\python.exe"
+foreach ($path in @($wrapper, $python, (Join-Path $RepoRoot ".env"))) {
+    if (-not (Test-Path $path)) { throw "Missing $path" }
+}
+
+# Warn about an old scheduled D-1 12:00 run that would submit twice.
+foreach ($task in Get-ScheduledTask) {
+    $commands = ($task.Actions | ForEach-Object { "$($_.Execute) $($_.Arguments)" }) -join " "
+    if ($commands -match "lstm-cl-daily") {
+        Write-Warning "Task '$($task.TaskPath)$($task.TaskName)' still runs --lstm-cl-daily. The noon task now covers D-1 12:00; disable the old one: Disable-ScheduledTask -TaskPath '$($task.TaskPath)' -TaskName '$($task.TaskName)'"
+    }
+}
+
+Write-Host "VM time zone: $($localZone.Id)"
+$user = "$env:USERDOMAIN\$env:USERNAME"
+$principal = New-ScheduledTaskPrincipal -UserId $user -LogonType $LogonType -RunLevel Limited
+$plan = @()
+foreach ($job in $jobs) {
+    $trigger = Get-EarliestLocalTrigger $job.Berlin
+    $arguments = "--start-at $($job.Berlin) $($job.Args)"
+    $plan += [pscustomobject]@{
+        Task          = $job.Name
+        "Berlin"      = $job.Berlin
+        "Local start" = $trigger.At.ToString("HH:mm")
+        "DST wait"    = "0-$([int]$trigger.MaxWait) min"
+        Command       = "run_slot.py $arguments"
+    }
+    if ($PSCmdlet.ShouldProcess($job.Name, "Register daily at $($trigger.At.ToString('HH:mm')) local")) {
+        $action = New-ScheduledTaskAction -Execute $wrapper -Argument $arguments -WorkingDirectory $RepoRoot
+        $daily = New-ScheduledTaskTrigger -Daily -At $trigger.At
+        $settings = New-ScheduledTaskSettingsSet `
+            -StartWhenAvailable `
+            -MultipleInstances IgnoreNew `
+            -ExecutionTimeLimit (New-TimeSpan -Minutes $job.Minutes) `
+            -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+        Register-ScheduledTask -TaskName $job.Name -TaskPath $TaskPath -Action $action `
+            -Trigger $daily -Settings $settings -Principal $principal `
+            -Description "EPF custom-loss LSTM (Berlin $($job.Berlin)): run_slot.py $arguments" -Force | Out-Null
+    }
+}
+$plan | Format-Table -AutoSize
+
+if (-not $WhatIfPreference) {
+    Get-ScheduledTask -TaskPath $TaskPath |
+        Select-Object TaskName, State, @{ Name = "Next run (local)"; Expression = { (Get-ScheduledTaskInfo $_).NextRunTime } } |
+        Format-Table -AutoSize
+}
+Write-Host "Console output: $RepoRoot\output\operational\logs\scheduled_tasks.log"

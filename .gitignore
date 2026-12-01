@@ -23,6 +23,8 @@ env/
 !/data/clustering/**
 !/data/icon/
 !/data/icon/**
+!/data/icon_eu/
+!/data/icon_eu/**
 !/data/shapefile/
 !/data/shapefile/**
 

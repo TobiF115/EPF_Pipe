@@ -15,6 +15,7 @@ an alternative pipeline implementation.
 ```text
 DA_Price_Forecasting_Pipeline_DE_LU/
 ├── run_pipeline.py                 # daily operational entry point
+├── run_slot.py                     # custom-loss LSTMs for further submission times
 ├── prepare_dwd_data.py             # daily ICON-D2 preparation
 ├── pipeline/
 │   ├── operational/                # downloads, validation, submission, locking
@@ -397,6 +398,24 @@ A practical local-time schedule is:
 - approximately 10:00: `prepare_dwd_data.py`;
 - approximately 10:30: Fundamental `run_pipeline.py`;
 - approximately 11:15: `run_pipeline.py --exaa-only`.
+
+### Further submission times (custom-loss LSTMs)
+
+`run_slot.py` runs the three-member custom-loss LSTM ensemble for the
+submission times D-1 07:00-11:00 (forecast for tomorrow) and, at 11:15,
+D-3/D-2/D-1 12:00 (forecasts for the next three days). Each slot has its own
+models, its own Energy Arena challenges and the newest inputs published
+before its deadline (D-2/D-3 use ICON-EU and the week-ahead load forecast).
+D-1 12:00 uses the models of the former `--lstm-cl-daily` run. Inputs per
+slot and the Windows Task Scheduler setup:
+[pipeline/lstm_custom_loss/slots/README.md](pipeline/lstm_custom_loss/slots/README.md).
+
+```powershell
+python run_slot.py --list
+python run_slot.py --slot d3_1200 d2_1200 d1_0700 d1_0800 d1_0900 d1_1000 d1_1100 --pretrain
+python run_slot.py --slot d3_1200 d2_1200 d1_1200       # noon batch
+powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1
+```
 
 ## Tests
 

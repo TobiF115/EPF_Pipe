@@ -1,0 +1,125 @@
+# Custom-loss LSTMs for all submission times
+
+Daily schedule (local time, Europe/Berlin):
+
+| Task start | Slots | Deadline | Target |
+|---|---|---|---|
+| 06:30 | `d1_0700` | 07:00 | tomorrow |
+| 07:30 | `d1_0800` | 08:00 | tomorrow |
+| 08:30 | `d1_0900` | 09:00 | tomorrow |
+| 09:30 | `d1_1000` | 10:00 | tomorrow |
+| 10:30 | `d1_1100` | 11:00 | tomorrow |
+| 11:15 | `d3_1200`, `d2_1200`, `d1_1200` | 12:00 | in 3, 2 and 1 days |
+
+Every slot has its own folder with the three members of the custom-loss
+ensemble, trained and updated separately, and submits the mean of the three
+point forecasts to its own challenges:
+
+```text
+pipeline/lstm_custom_loss/slots/
+├── spec.py             # information set and weather-run choice of every slot
+├── features.py         # slot-specific feature matrices (role-based price lags)
+├── d3_1200/ d2_1200/ d1_0700/ … d1_1100/ d1_1200/
+│   └── pretrained_only.py, rolling_window.py, adaptive.py
+scripts/vm/register_tasks.ps1, run_slot_task.cmd     # Windows Task Scheduler
+
+results/operational/mlp/lstm_custom_loss/<slot>/<member>/   # pretrained.npz + checkpoints
+results/operational/mlp/lstm_custom_loss/<slot>/forecast_*  # daily forecasts
+data/icon_eu/lead_d{2,3}/c5/                                # ICON-EU histories (D-2/D-3)
+```
+
+`d1_1200` keeps the models of the former `run_pipeline.py --lstm-cl-daily`
+(`results/operational/mlp/lstm_custom_loss/<member>/`) and challenges 2/8.
+
+The network, loss, ERA5 pretraining and the two update rules are shared
+(`../common.py`, `../rolling_window.py`, `../adaptive.py`). Per slot only the
+inputs and the horizon `h` (days between the last delivery day with known
+prices and the target) change. A state for target `D` covers `D-h`.
+
+## What is available when
+
+Observed on opendata.dwd.de, ENTSO-E and in the pipeline logs (Dec 2026).
+
+| Input | Published | Consequence |
+|---|---|---|
+| EPEX DE-LU prices of `D` | ~12:45-13:00 on D-1 | at 12:00 on D-k the newest known day is D-k |
+| EXAA prices of `D` | auction 10:15 on D-1; ENTSO-E ~11:30-11:40 | only D-1 12:00 |
+| ENTSO-E day-ahead load of `D` (96 MTUs) | legally by 10:00 on D-1; not on D-2 | D-1 slots (07-10 h: D-7 substitute if missing) |
+| ENTSO-E week-ahead load of `D` (daily min/max) | weekly for the following week | D-2/D-3 (D-7 substitute until the week is released) |
+| ICON-D2, 2.2 km, +48 h | every 3 h; complete ~1 h 21 min after the run | D-1 slots; too short for D-2/D-3 |
+| ICON-EU, 6.5 km, +120 h | 00/06/12/18 UTC; complete ~3 h 25 min after the run | D-2/D-3 (hourly to +78 h, 3-hourly after) |
+| MOSMIX_S / MOSMIX_L | hourly ~+42 min / 4x daily, +240 h | not used: station KMZ/XML, global radiation only |
+
+## Inputs of the three models per slot
+
+All three members of a slot see the same inputs; they differ only in the
+daily update (none / last 7 days / validated single day).
+
+| Slot | EPEX lags d1/d2/d7 + 7-day mean | EXAA D | Load | Weather of D (winter / summer) |
+|---|---|---|---|---|
+| `d3_1200` | D-3, D-4, D-7; mean D-9..D-3 | – | week-ahead min/max | ICON-EU 06Z of D-3 |
+| `d2_1200` | D-2, D-3, D-7; mean D-8..D-2 | – | week-ahead min/max | ICON-EU 06Z of D-2 |
+| `d1_0700` | D-1, D-2, D-7; mean D-7..D-1 | – | day-ahead (or D-7) | ICON-D2 03Z / 03Z |
+| `d1_0800` | D-1, D-2, D-7; mean D-7..D-1 | – | day-ahead (or D-7) | ICON-D2 03Z / 03Z |
+| `d1_0900` | D-1, D-2, D-7; mean D-7..D-1 | – | day-ahead (or D-7) | ICON-D2 06Z / 03Z |
+| `d1_1000` | D-1, D-2, D-7; mean D-7..D-1 | – | day-ahead (or D-7) | ICON-D2 06Z / 06Z |
+| `d1_1100` | D-1, D-2, D-7; mean D-7..D-1 | – | day-ahead | ICON-D2 06Z / 06Z |
+| `d1_1200` | D-1, D-2, D-7; mean D-7..D-1 | yes | day-ahead | ICON-D2 09Z / 06Z |
+
+Weather features: C=5 clusters, hourly wind speed at 10 m (24 values) and
+quarter-hourly direct and diffuse radiation (96 each) per cluster. Calendar:
+weekday dummies, holiday, 15-minute-market flag.
+
+The weather run is chosen at run time: the newest run that covers the whole
+delivery day, is complete at least `LSTM_SLOT_PROCESSING_MARGIN_MINUTES`
+(30) before the deadline and listed on the server; otherwise the next older
+run. Training days without the slot's own forecast fall back to other stored
+ICON-D2 runs and then to ERA5. Pretraining uses ERA5 for all slots.
+
+The price-lag columns keep their names (`price_d1`, `price_d2`, `price_d7`) as
+roles: "newest known day", "the day before", "same weekday a week ago". For
+`h = 1` with EXAA and load the matrices are identical to those of the former
+D-1 12:00 pipeline.
+
+Quantiles: pooled persistence residuals with lag `h` around the ensemble mean.
+
+## Noon batch (11:15)
+
+`python run_slot.py --slot d3_1200 d2_1200 d1_1200` runs the slots one after
+another, ordered by when their newest inputs are expected: D-3 and D-2 as
+soon as ICON-EU 06Z is complete (10:25 CET / 11:25 CEST), D-1 last because it
+waits for EXAA (ENTSO-E ~11:35) and, in winter, for ICON-D2 09Z (11:25 CET).
+EXAA is polled until 11:45; if it is still missing, the `d1_1100` models
+(same inputs without EXAA) are submitted for D-1 12:00. Each slot is
+independent: one failure does not stop the others.
+
+## Setup on the VM (Windows)
+
+```powershell
+# 1. challenge IDs per slot in .env (see .env.example), e.g.
+#    ENERGY_ARENA_POINT_CHALLENGE_ID_D2_1200=...  ENERGY_ARENA_QUANTILE_CHALLENGE_ID_D2_1200=...
+# 2. pretrain the new slots once (~1 min each; d1_1200 keeps its models)
+.\forecast\Scripts\python.exe run_slot.py --slot d3_1200 d2_1200 d1_0700 d1_0800 d1_0900 d1_1000 d1_1100 --pretrain
+# 3. check
+.\forecast\Scripts\python.exe run_slot.py --list
+.\forecast\Scripts\python.exe run_slot.py --slot d3_1200 d2_1200 d1_1200 --dry-run
+# 4. register the six daily tasks (elevated PowerShell; -WhatIf shows the times first)
+powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1 -WhatIf
+powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1
+```
+
+The VM may use any time zone. All times above are Berlin times; the script
+converts each to the earliest local equivalent over the year and passes
+`--start-at <Berlin time>`, so `run_slot.py` waits for the exact Berlin
+start. On a Pacific-time VM the tasks fire at 21:30, 22:30, 23:30 (previous
+local day), 00:30, 01:30 and 02:15; in the weeks when only one side has
+switched to daylight saving time (mid-March, late October/early November;
+8 instead of 9 hours difference) the run waits one hour after the trigger.
+
+Disable the old `run_pipeline.py --lstm-cl-daily` task; the noon task now
+submits D-1 12:00 (the script warns if it still exists). Logs: one per slot
+in `OPERATIONAL_OUTPUT_ROOT\logs\lstm_cl_<slot>.log`, console output of all
+tasks in `output\operational\logs\scheduled_tasks.log`.
+
+Before a submission the challenge's target day is checked against the slot,
+and nothing is submitted after the deadline.

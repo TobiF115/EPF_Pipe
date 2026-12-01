@@ -20,6 +20,10 @@ from pipeline.operational.config import OperationalConfig, WEATHER_CLUSTERS
 from pipeline.operational.dwd import cleanup_raw_run, download_run
 from pipeline.operational.locking import interprocess_lock
 
+# ICON-D2 runs of D-1 that finish before a D-1 submission deadline (the 06 UTC
+# run is the default of the D-1 12:00 pipeline; 00/03 serve the morning slots).
+OPERATIONAL_RUN_HOURS = ("00", "03", "06", "09")
+
 
 @contextmanager
 def _preparation_lock(config: OperationalConfig):
@@ -141,9 +145,11 @@ def _prepare_target_dwd_unlocked(
     clusters: Sequence[int] = WEATHER_CLUSTERS,
 ) -> dict[str, object]:
     """Prepare all cluster histories for one delivery day, idempotently."""
-    if config.dwd_operational_run_hour != "06":
+    if config.dwd_operational_run_hour not in OPERATIONAL_RUN_HOURS:
         raise ValueError(
-            "Operational DWD preparation is restricted to the 06 UTC ICON-D2 run."
+            "Operational DWD preparation supports the ICON-D2 runs "
+            f"{', '.join(OPERATIONAL_RUN_HOURS)} UTC of D-1 (D-1 07:00-12:00 "
+            f"submissions); got {config.dwd_operational_run_hour}."
         )
     selected_clusters = tuple(sorted(set(int(value) for value in clusters)))
     invalid = sorted(set(selected_clusters) - set(WEATHER_CLUSTERS))

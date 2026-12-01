@@ -744,13 +744,18 @@ def advance(
     update: UpdateRule,
     *,
     day_metadata: Mapping[date, dict] | None = None,
+    horizon_days: int = 1,
 ) -> tuple[ModelState, list[dict]]:
-    """Apply ``update`` day by day until the state covers ``target_date - 1``.
+    """Apply ``update`` day by day until the state covers ``target_date - horizon_days``.
 
-    One checkpoint per day, so missed days are caught up in order and a rerun
-    for the same target reproduces the same model.
+    ``horizon_days`` is the number of days between the last delivery day with
+    known prices and the target (1 for D-1 submissions, 2 for D-2, ...). One
+    checkpoint per day, so missed days are caught up in order and a rerun for
+    the same target reproduces the same model.
     """
-    goal = target_date - timedelta(days=1)
+    if horizon_days < 1:
+        raise ValueError("horizon_days must be at least 1.")
+    goal = target_date - timedelta(days=horizon_days)
     state = store.load_latest(not_after=goal)
     steps = (goal - state.covers_through).days
     if steps > config.max_catch_up_days:
@@ -773,11 +778,21 @@ def forecast_state(
     Y: pd.DataFrame,
     target_date: date,
     config: CustomLossLSTMConfig = CustomLossLSTMConfig(),
+    *,
+    horizon_days: int = 1,
 ) -> tuple[pd.DataFrame, dict]:
-    """Forecast one delivery day with bias correction from recent residuals."""
-    if state.covers_through >= target_date:
+    """Forecast one delivery day with bias correction from recent residuals.
+
+    Only delivery days up to ``target_date - horizon_days`` (prices known at
+    submission time) may be covered by the state or enter the bias correction.
+    """
+    if horizon_days < 1:
+        raise ValueError("horizon_days must be at least 1.")
+    last_known = target_date - timedelta(days=horizon_days)
+    if state.covers_through > last_known:
         raise ValueError(
-            f"State covers {state.covers_through}, which is not before target {target_date}."
+            f"State covers {state.covers_through}, after the last day with known "
+            f"prices ({last_known}) for target {target_date}."
         )
     target_rows = [i for i in X.index if _as_date(i) == target_date]
     if not target_rows:
@@ -789,7 +804,7 @@ def forecast_state(
     network = state.network(config)
     transformed = network.predict(state.inputs(X_target))[0]
     bias_rows = complete_days(
-        X, Y, target_date - timedelta(days=config.bias_window_days), target_date - timedelta(days=1)
+        X, Y, target_date - timedelta(days=config.bias_window_days), last_known
     )
     if len(bias_rows):
         residuals = state.targets(Y.loc[bias_rows]) - network.predict(state.inputs(X.loc[bias_rows]))
