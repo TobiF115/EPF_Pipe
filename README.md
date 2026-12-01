@@ -404,7 +404,7 @@ A practical local-time schedule is:
 `run_slot.py` runs the three-member custom-loss LSTM ensemble for the
 submission times D-1 07:00-11:00 (forecast for tomorrow) and, at 11:15,
 D-3/D-2/D-1 12:00 (forecasts for the next three days). Each slot has its own
-models, its own Energy Arena challenges and the newest inputs published
+models (submitting to challenges 2/8 for its own target day) and the newest inputs published
 before its deadline (D-2/D-3 use ICON-EU and the week-ahead load forecast).
 D-1 12:00 uses the models of the former `--lstm-cl-daily` run. Inputs per
 slot and the Windows Task Scheduler setup:

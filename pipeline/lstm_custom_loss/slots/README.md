@@ -13,7 +13,10 @@ Daily schedule (local time, Europe/Berlin):
 
 Every slot has its own folder with the three members of the custom-loss
 ensemble, trained and updated separately, and submits the mean of the three
-point forecasts to its own challenges:
+point forecasts for its own target day to the DE-LU challenges 2 (point) and
+8 (quantiles). Energy Arena accepts submissions up to 7 days before a deadline,
+scores the latest valid one and separates information-cutoff tracks by
+submission time:
 
 ```text
 pipeline/lstm_custom_loss/slots/
@@ -29,7 +32,7 @@ data/icon_eu/lead_d{2,3}/c5/                                # ICON-EU histories 
 ```
 
 `d1_1200` keeps the models of the former `run_pipeline.py --lstm-cl-daily`
-(`results/operational/mlp/lstm_custom_loss/<member>/`) and challenges 2/8.
+(`results/operational/mlp/lstm_custom_loss/<member>/`).
 
 The network, loss, ERA5 pretraining and the two update rules are shared
 (`../common.py`, `../rolling_window.py`, `../adaptive.py`). Per slot only the
@@ -96,8 +99,7 @@ independent: one failure does not stop the others.
 ## Setup on the VM (Windows)
 
 ```powershell
-# 1. challenge IDs per slot in .env (see .env.example), e.g.
-#    ENERGY_ARENA_POINT_CHALLENGE_ID_D2_1200=...  ENERGY_ARENA_QUANTILE_CHALLENGE_ID_D2_1200=...
+# 1. .env: ENERGY_ARENA_POINT_CHALLENGE_ID=2 and ENERGY_ARENA_QUANTILE_CHALLENGE_ID=8 (default)
 # 2. pretrain the new slots once (~1 min each; d1_1200 keeps its models)
 .\forecast\Scripts\python.exe run_slot.py --slot d3_1200 d2_1200 d1_0700 d1_0800 d1_0900 d1_1000 d1_1100 --pretrain
 # 3. check
@@ -121,5 +123,5 @@ submits D-1 12:00 (the script warns if it still exists). Logs: one per slot
 in `OPERATIONAL_OUTPUT_ROOT\logs\lstm_cl_<slot>.log`, console output of all
 tasks in `output\operational\logs\scheduled_tasks.log`.
 
-Before a submission the challenge's target day is checked against the slot,
-and nothing is submitted after the deadline.
+Nothing is submitted after the slot's own deadline (e.g. 07:00 for `d1_0700`),
+so a delayed run never lands in a later information-cutoff track.

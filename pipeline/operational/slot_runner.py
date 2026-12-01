@@ -17,9 +17,12 @@ waits for it, but never beyond ``deadline - LSTM_SLOT_PROCESSING_MARGIN``.
 Slots with EXAA poll for it until 15 minutes before the deadline and fall
 back to the ``d1_1100`` models (same inputs without EXAA) if it never comes.
 
-Challenge IDs per slot: ``ENERGY_ARENA_POINT_CHALLENGE_ID_<SLOT>`` and
-``ENERGY_ARENA_QUANTILE_CHALLENGE_ID_<SLOT>``; ``d1_1200`` uses the existing
-``ENERGY_ARENA_POINT_CHALLENGE_ID``/``..._QUANTILE_...`` (2/8).
+All slots submit to the DE-LU challenges ``ENERGY_ARENA_POINT_CHALLENGE_ID``
+and ``ENERGY_ARENA_QUANTILE_CHALLENGE_ID`` (2/8) for their own target day;
+Energy Arena accepts submissions up to 7 days ahead, evaluates the latest one
+before the deadline and distinguishes information-cutoff tracks by
+submission time. Optional per-slot overrides:
+``ENERGY_ARENA_POINT_CHALLENGE_ID_<SLOT>``/``..._QUANTILE_..._<SLOT>``.
 """
 
 from __future__ import annotations
@@ -606,39 +609,32 @@ def resolve_slot_targets(
     submit: bool,
     now: datetime,
 ) -> ArenaTargets:
-    """Resolve the slot's challenges; refuse to submit to a mismatching target."""
-    if spec.legacy:
-        point_id, quantile_id = config.arena_point_challenge_id, config.arena_quantile_challenge_id
-    else:
-        point_id, quantile_id = spec.challenge_ids()
+    """Resolve the challenges for the slot's own target day.
+
+    All slots submit to the same DE-LU challenges (default 2/8): Energy Arena
+    accepts submissions from 7 days before a deadline, evaluates the latest
+    valid one, and separates information-cutoff tracks by submission time.
+    ``ENERGY_ARENA_*_CHALLENGE_ID_<SLOT>`` can override the IDs per slot.
+    The submission deadline is the earlier of the challenge deadline and the
+    slot's own deadline, so a late run never submits into a later track.
+    """
+    point_override, quantile_override = spec.challenge_ids()
+    point_id = point_override or config.arena_point_challenge_id
+    quantile_id = quantile_override or config.arena_quantile_challenge_id
     expected = target_date or spec.default_target(now, config.timezone)
-    if not (point_id and quantile_id):
-        if submit:
-            raise RuntimeError(
-                f"No challenge IDs for {spec.label}: set {spec.point_challenge_env} and "
-                f"{spec.quantile_challenge_env} in .env, or run with --no-submit."
-            )
-        print(
-            f"No challenge IDs for {spec.name}; using challenges "
-            f"{config.arena_point_challenge_id}/{config.arena_quantile_challenge_id} only for the "
-            "payload format (no submission).",
-            flush=True,
-        )
-        point_id, quantile_id = config.arena_point_challenge_id, config.arena_quantile_challenge_id
-        target_date = expected
     targets = resolve_targets(
         api_base=config.arena_api_base_url,
         point_challenge_id=point_id,
         quantile_challenge_id=quantile_id,
         api_key=config.arena_api_key,
-        requested_target_date=target_date,
+        requested_target_date=expected,
     )
-    if submit and target_date is None and targets.target_date != expected:
-        raise RuntimeError(
-            f"Challenge {point_id} targets {targets.target_date}, but {spec.label} at "
-            f"{now:%Y-%m-%d %H:%M} must forecast {expected}. Check the slot's challenge IDs."
-        )
-    return targets
+    slot_deadline = spec.deadline_at(expected, config.timezone)
+
+    def capped(challenge):
+        return replace(challenge, deadline=min(challenge.deadline, slot_deadline))
+
+    return ArenaTargets(point=capped(targets.point), quantile=capped(targets.quantile))
 
 
 def _wait_for_weather(config: OperationalConfig, spec: SlotSpec, target_date: date) -> None:
@@ -679,10 +675,9 @@ def _print_slots(config: OperationalConfig, now: datetime) -> None:
     for spec in SLOTS.values():
         target = spec.default_target(now, config.timezone)
         runs = spec.weather_runs(target, tz=config.timezone)
-        point_id, quantile_id = (
-            (config.arena_point_challenge_id, config.arena_quantile_challenge_id)
-            if spec.legacy else spec.challenge_ids()
-        )
+        point_override, quantile_override = spec.challenge_ids()
+        point_id = point_override or config.arena_point_challenge_id
+        quantile_id = quantile_override or config.arena_quantile_challenge_id
         print(
             f"{spec.name:8s} {spec.label:10s} target {target}  lags d-{spec.horizon_days},"
             f"d-{spec.horizon_days + 1},d-7  EXAA={'yes' if spec.use_exaa else 'no '}  "

@@ -121,6 +121,38 @@ class BatchOrderTests(unittest.TestCase):
             self.assertEqual([s.name for s in order_slots(config, specs, now)][-1], "d1_1200")
 
 
+class TargetResolutionTests(unittest.TestCase):
+    def test_slots_use_shared_challenges_with_own_target_and_deadline(self):
+        from unittest import mock
+
+        from pipeline.operational import slot_runner
+        from pipeline.operational.config import load_operational_config
+        from pipeline.operational.energy_arena import ArenaChallenge, ArenaTargets
+
+        config = load_operational_config(".")
+        berlin = ZoneInfo(TZ)
+        challenge_deadline = datetime(2026, 12, 2, 12, 0, tzinfo=berlin)
+
+        def fake_resolve(**kwargs):
+            def challenge(cid):
+                return ArenaChallenge(
+                    cid, datetime.combine(kwargs["requested_target_date"], time(0), berlin),
+                    challenge_deadline, "point", "DE_LU", TZ, (0.5,), 2, {},
+                )
+            return ArenaTargets(challenge(kwargs["point_challenge_id"]),
+                                challenge(kwargs["quantile_challenge_id"]))
+
+        now = datetime(2026, 12, 2, 6, 30, tzinfo=berlin)
+        with mock.patch.object(slot_runner, "resolve_targets", side_effect=fake_resolve) as resolve:
+            d3 = slot_runner.resolve_slot_targets(config, get_slot("d3_1200"), target_date=None, submit=True, now=now)
+            d1 = slot_runner.resolve_slot_targets(config, get_slot("d1_0700"), target_date=None, submit=True, now=now)
+        self.assertEqual(resolve.call_args_list[0].kwargs["point_challenge_id"], config.arena_point_challenge_id)
+        self.assertEqual(d3.target_date, date(2026, 12, 5))
+        self.assertEqual(d3.point.deadline, challenge_deadline)
+        self.assertEqual(d1.target_date, date(2026, 12, 3))
+        self.assertEqual(d1.point.deadline, datetime(2026, 12, 2, 7, 0, tzinfo=berlin))
+
+
 class StartAtTests(unittest.TestCase):
     """A Pacific-time VM fires at 21:30 local; --start-at 06:30 waits in Berlin time."""
 
