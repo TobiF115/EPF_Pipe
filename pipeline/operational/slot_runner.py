@@ -263,6 +263,29 @@ def slot_weather(
 # ====================================================================
 # Market data
 # ====================================================================
+def _tolerate_unpublished(fetch, label: str):
+    """Return an empty frame instead of raising when nothing is published yet.
+
+    Used for inputs the slot can replace (the day-ahead load before 10:00 on
+    D-1): ENTSO-E answers a request for an unpublished day with
+    NoMatchingDataError. An empty answer makes the cache return the stored
+    history with the missing days as NaN, which the slot then fills (D-7).
+    """
+
+    def tolerant(start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
+        try:
+            return fetch(start, end)
+        except Exception as exc:  # noqa: BLE001 - entsoe-py raises plain exceptions
+            print(
+                f"WARNING: {label} {start.date()} .. {end.date()} not available yet "
+                f"({base._exception_summary(exc)}); continuing without it",
+                flush=True,
+            )
+            return pd.DataFrame()
+
+    return tolerant
+
+
 def _exaa_attempts(config: OperationalConfig, spec: SlotSpec, target_date: date) -> int:
     """Poll EXAA every ``MARKET_DATA_RETRY_SECONDS`` until 15 min before the deadline."""
     stop = spec.deadline_at(target_date, config.timezone) - EXAA_STOP_BEFORE_DEADLINE
@@ -329,11 +352,15 @@ def load_slot_market_data(
             api_key=config.entsoe_api_key, timezone=tz,
         )
     elif spec.load_mode != "none":
+        optional = spec.load_mode == "optional" and not pretraining
+        load_fetch = fetcher(fetch_load_forecast, "ENTSO-E load forecast")
+        if optional:
+            load_fetch = _tolerate_unpublished(load_fetch, "ENTSO-E load forecast")
+
         def load_frame(require_target: bool) -> pd.DataFrame:
             frame = load_or_fetch_frame(
                 config.entsoe_load_cache_dir / "load_forecast.csv", start, target,
-                fetcher(fetch_load_forecast, "ENTSO-E load forecast"),
-                timezone=tz, allow_incomplete=True,
+                load_fetch, timezone=tz, allow_incomplete=True,
             )
             if require_target:
                 base._require_complete_delivery_day(frame, target_date, tz, "ENTSO-E load forecast")

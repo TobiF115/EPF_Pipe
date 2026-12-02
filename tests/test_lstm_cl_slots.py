@@ -220,6 +220,35 @@ class WeekAheadLoadTests(unittest.TestCase):
         self.assertEqual(X["load_wa_max_d0"].iloc[-1], 122.0)
 
 
+class OptionalLoadTests(unittest.TestCase):
+    def test_unpublished_target_day_keeps_cached_history(self):
+        from market_cache import load_or_fetch_frame
+        from pipeline.operational.slot_runner import _tolerate_unpublished
+
+        class NoMatchingDataError(Exception):
+            pass
+
+        def unpublished(start, end):
+            raise NoMatchingDataError()
+
+        first, target = date(2026, 11, 25), date(2026, 12, 3)
+        index = pd.date_range(pd.Timestamp(first, tz=TZ), pd.Timestamp(target, tz=TZ), freq="15min", inclusive="left")
+        history = pd.DataFrame({"load_forecast": np.arange(len(index), dtype=float)}, index=index)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "load_forecast.csv"
+            history.to_csv(path)
+            with self.assertRaises(NoMatchingDataError):
+                load_or_fetch_frame(path, pd.Timestamp(first, tz=TZ), pd.Timestamp(target, tz=TZ),
+                                    unpublished, timezone=TZ, allow_incomplete=True)
+            frame = load_or_fetch_frame(
+                path, pd.Timestamp(first, tz=TZ), pd.Timestamp(target, tz=TZ),
+                _tolerate_unpublished(unpublished, "load"), timezone=TZ, allow_incomplete=True,
+            )
+        self.assertEqual(len(frame), len(index) + 96)
+        np.testing.assert_array_equal(frame["load_forecast"].iloc[: len(index)], history["load_forecast"])
+        self.assertTrue(frame["load_forecast"].iloc[len(index):].isna().all())
+
+
 class SlotFeatureTests(unittest.TestCase):
     def test_role_lags(self):
         self.assertEqual(price_lags(1), {"price_d1": 1, "price_d2": 2, "price_d7": 7})
