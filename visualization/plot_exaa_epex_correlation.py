@@ -30,7 +30,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from experiment_config import ExperimentConfig, load_experiment_config  # noqa: E402
+from pipeline.experiment_config import ExperimentConfig, load_experiment_config  # noqa: E402
 
 
 EPEX_COLUMN = "price_da"

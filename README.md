@@ -14,26 +14,36 @@ an alternative pipeline implementation.
 
 ```text
 DA_Price_Forecasting_Pipeline_DE_LU/
-├── run_pipeline.py                 # daily operational entry point
-├── run_slot.py                     # custom-loss LSTMs for further submission times
-├── prepare_dwd_data.py             # daily ICON-D2 preparation
+├── run_pipeline.py                 # daily operational entry point (LEAR, SQRA, MLP/LSTM models)
+├── run_slot.py                     # custom-loss LSTMs for all submission times (VM tasks)
+├── run_full_experiment.py          # historical LEAR/SQRA experiments
+├── run_full_evaluation.py          # evaluation tables and figures
 ├── pipeline/
-│   ├── operational/                # downloads, validation, submission, locking
-│   ├── lear/
-│   │   └── lear_model.py           # LEAR and feature functions
-│   ├── mlp/
-│   │   └── ...                     # operational neural point models
-│   ├── sqra/
-│   │   └── sqra_model.py           # probabilistic post-processing
+│   ├── operational/                # downloads, validation, submission, locking, slot runner
+│   ├── lear/                       # LEAR model and feature functions
+│   ├── sqra/                       # probabilistic post-processing
+│   ├── mlp/                        # neural point models (MLP, LSTM variants)
+│   ├── lstm_custom_loss/           # custom-loss LSTM ensemble
+│   │   └── slots/                  # one folder per submission time (see its README)
+│   ├── experiment_config.py        # shared pipeline configuration
+│   ├── experiment_manifest.py      # canonical model configurations
+│   ├── market_cache.py             # persistent market-data caches
+│   ├── dwd_icon_downloader.py      # DWD open-data downloads
 │   ├── delivery_index.py           # canonical delivery-day/MTU indexing
 │   └── dwd_history.py              # appendable ICON-D2 history format
+├── preprocessing/                  # historical ERA5 and ICON-D2 preparation
+├── evaluation/                     # metrics, backtests, benchmark runs
+├── visualization/                  # thesis tables and figures
+├── scripts/
+│   ├── prepare_dwd_data.py         # daily ICON-D2 preparation
+│   ├── sync_upstream_weather.py    # merge ICON-D2 histories from the upstream repository
+│   └── vm/                         # Windows Task Scheduler setup
+├── tests/
 ├── data/
 │   ├── clustering/                 # spatial ICON-D2 cluster definitions
 │   ├── icon/                       # consolidated operational weather histories
 │   └── shapefile/                  # geographic boundary assets
-├── experiment_config.py            # shared pipeline configuration
-├── experiment_manifest.py          # canonical model configurations
-├── market_cache.py                 # persistent market-data caches
+├── results/                        # experiment results and operational model states
 ├── .env.example                    # configuration template
 └── requirements.txt                # pipeline dependencies
 ```
@@ -189,7 +199,7 @@ values. `dwd_history.json` records and validates the history coverage.
 Prepare tomorrow's weather data independently before model execution:
 
 ```powershell
-python .\prepare_dwd_data.py
+python .\scripts\prepare_dwd_data.py
 ```
 
 The preparation script performs the following steps:
@@ -395,7 +405,7 @@ LEAR member and derives SQRA quantiles from that single member; the default
 `auto` setting continues to use all three cluster resolutions.
 A practical local-time schedule is:
 
-- approximately 10:00: `prepare_dwd_data.py`;
+- approximately 10:00: `scripts/prepare_dwd_data.py`;
 - approximately 10:30: Fundamental `run_pipeline.py`;
 - approximately 11:15: `run_pipeline.py --exaa-only`.
 

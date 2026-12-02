@@ -14,8 +14,8 @@ import numpy as np
 import pandas as pd
 import requests
 
-from market_cache import load_or_fetch_frame
-from experiment_manifest import get_sqra_run
+from pipeline.market_cache import load_or_fetch_frame
+from pipeline.experiment_manifest import get_sqra_run
 from pipeline.delivery_index import make_delivery_index
 from pipeline.operational.config import OperationalConfig, load_operational_config
 from pipeline.operational import dwd
@@ -252,7 +252,7 @@ class OperationalModelPlanTests(unittest.TestCase):
                 )
                 return pd.DataFrame({"load_fc": np.ones(len(index))}, index=index)
 
-            def fake_cache_loader(path, start, end, fetcher, *, timezone):
+            def fake_cache_loader(path, start, end, fetcher, *, timezone, **kwargs):
                 return fetcher(start, end)
 
             with (

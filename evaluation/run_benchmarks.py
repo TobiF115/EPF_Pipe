@@ -28,7 +28,7 @@ if str(REPO_ROOT) not in sys.path:
 
 import pandas as pd
 
-from experiment_config import ExperimentConfig, load_experiment_config
+from pipeline.experiment_config import ExperimentConfig, load_experiment_config
 from pipeline.delivery_index import (
     make_delivery_index,
     schema_metadata,

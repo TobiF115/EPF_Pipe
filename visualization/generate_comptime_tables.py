@@ -32,7 +32,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
-from experiment_config import load_experiment_config
+from pipeline.experiment_config import load_experiment_config
 
 # ============================================================
 #  ENTER MEASUREMENTS HERE

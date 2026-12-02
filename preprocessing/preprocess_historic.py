@@ -22,7 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 PREPROCESSING_DIR = REPO_ROOT / "preprocessing"
 sys.path.insert(0, str(REPO_ROOT))
 
-from experiment_config import ExperimentConfig, load_experiment_config
+from pipeline.experiment_config import ExperimentConfig, load_experiment_config
 from pipeline.dwd_history import migrate_daily_outputs
 from pipeline.dwd_raw import discover_issue_dates, raw_run_available
 

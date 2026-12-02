@@ -19,7 +19,7 @@ from evaluation.evaluation_core import mtu_kupiec_test  # noqa: E402
 from evaluation.export_sqra_evaluation_metrics import (  # noqa: E402
     load_sqra_evaluation_forecasts,
 )
-from experiment_config import ExperimentConfig, load_experiment_config  # noqa: E402
+from pipeline.experiment_config import ExperimentConfig, load_experiment_config  # noqa: E402
 
 
 DEFAULT_FILENAME = "sqra_kupiec_mtu_counts.xlsx"

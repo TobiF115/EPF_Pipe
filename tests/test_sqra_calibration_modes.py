@@ -11,8 +11,8 @@ import numpy as np
 import pandas as pd
 from remodels.qra import SQRA as RealSQRA
 
-from experiment_config import env_bool, load_experiment_config
-from experiment_manifest import SQRA_RUNS
+from pipeline.experiment_config import env_bool, load_experiment_config
+from pipeline.experiment_manifest import SQRA_RUNS
 from pipeline.delivery_index import (
     FORECAST_SCHEMA_VERSION,
     INDEX_COLUMNS,

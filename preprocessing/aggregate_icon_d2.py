@@ -55,7 +55,7 @@ for _stream in (sys.stdout, sys.stderr):
 
 BASE_DIR = Path(__file__).parent.parent
 sys.path.insert(0, str(BASE_DIR))
-from experiment_config import env_bool, load_experiment_config
+from pipeline.experiment_config import env_bool, load_experiment_config
 from pipeline.dwd_processed import (
     PARQUET_FILENAME,
     completed_xlsx_for_migration,

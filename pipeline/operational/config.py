@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-from experiment_config import env_bool, env_int, load_experiment_config
+from pipeline.experiment_config import env_bool, env_int, load_experiment_config
 
 
 MODEL_VARIANTS = ("fundamental", "exaa_enriched", "exaa_only")

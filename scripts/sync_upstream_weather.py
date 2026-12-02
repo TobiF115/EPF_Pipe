@@ -6,8 +6,8 @@ Fetches the ``upstream`` git remote and merges its consolidated
 that are missing locally are added; existing local days are never replaced.
 
 Usage:
-    python sync_upstream_weather.py            # fetch and merge
-    python sync_upstream_weather.py --dry-run  # only report what would be added
+    python scripts/sync_upstream_weather.py            # fetch and merge
+    python scripts/sync_upstream_weather.py --dry-run  # only report what would be added
 """
 
 from __future__ import annotations
@@ -21,10 +21,10 @@ from pathlib import Path
 
 import pandas as pd
 
-REPO_ROOT = Path(__file__).resolve().parent
+REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from experiment_config import load_experiment_config
+from pipeline.experiment_config import load_experiment_config
 from pipeline.dwd_history import (
     FORECAST_FIELDS,
     HISTORY_MANIFEST,

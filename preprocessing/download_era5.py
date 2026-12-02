@@ -142,7 +142,7 @@ def resolve_raw_root(value: str | None) -> Path:
     if value:
         path = Path(value)
     else:
-        from experiment_config import _load_env_file
+        from pipeline.experiment_config import _load_env_file
 
         _load_env_file(REPO_ROOT / ".env")
         configured = os.getenv("ERA5_RAW_ARCHIVE", "")

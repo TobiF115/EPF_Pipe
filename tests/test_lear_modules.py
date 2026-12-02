@@ -10,7 +10,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from experiment_manifest import get_lear_run
+from pipeline.experiment_manifest import get_lear_run
 from pipeline.delivery_index import make_delivery_index
 from pipeline.lear import lear_model
 from pipeline.lear import run_lear

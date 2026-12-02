@@ -20,8 +20,8 @@ import subprocess
 import sys
 from typing import Mapping, Optional, Sequence
 
-from experiment_config import ExperimentConfig, load_experiment_config
-from experiment_manifest import SQRA_RUNS, lear_runs
+from pipeline.experiment_config import ExperimentConfig, load_experiment_config
+from pipeline.experiment_manifest import SQRA_RUNS, lear_runs
 
 
 REPO_ROOT = Path(__file__).resolve().parent

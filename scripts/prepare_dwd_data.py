@@ -4,9 +4,14 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 from pipeline.operational.config import load_operational_config
 from pipeline.operational.prepare_dwd import (
@@ -53,8 +58,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    root = Path(__file__).resolve().parent
-    config = load_operational_config(root)
+    config = load_operational_config(REPO_ROOT)
     if args.download:
         config = replace(config, download_dwd=True)
     if args.migrate_only:

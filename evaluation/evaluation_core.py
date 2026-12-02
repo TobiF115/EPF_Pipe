@@ -16,8 +16,8 @@ import numpy as np
 import pandas as pd
 import scipy.stats
 
-from experiment_config import ExperimentConfig
-from experiment_manifest import lear_runs
+from pipeline.experiment_config import ExperimentConfig
+from pipeline.experiment_manifest import lear_runs
 from pipeline.delivery_index import (
     MTUS_PER_DAY,
     delivery_dates,

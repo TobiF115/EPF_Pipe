@@ -38,7 +38,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from dwd_icon_downloader import download_file
+from pipeline.dwd_icon_downloader import download_file
 from pipeline.dwd_history import (
     METADATA_COLUMNS,
     consolidated_delivery_available,

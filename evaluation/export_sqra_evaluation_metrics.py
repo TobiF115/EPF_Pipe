@@ -31,7 +31,7 @@ from evaluation.evaluation_core import (  # noqa: E402
     quantile_model_files,
     read_forecast_csv,
 )
-from experiment_config import ExperimentConfig, load_experiment_config  # noqa: E402
+from pipeline.experiment_config import ExperimentConfig, load_experiment_config  # noqa: E402
 from pipeline.delivery_index import delivery_dates  # noqa: E402
 
 

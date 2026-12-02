@@ -17,8 +17,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from experiment_config import ExperimentConfig, load_experiment_config  # noqa: E402
-from experiment_manifest import lear_runs  # noqa: E402
+from pipeline.experiment_config import ExperimentConfig, load_experiment_config  # noqa: E402
+from pipeline.experiment_manifest import lear_runs  # noqa: E402
 from pipeline.delivery_index import (  # noqa: E402
     DELIVERY_DATE_COLUMN,
     MTU_COLUMN,

@@ -43,7 +43,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from market_cache import load_or_fetch_frame
+from pipeline.market_cache import load_or_fetch_frame
 from pipeline.delivery_index import validate_delivery_index
 from pipeline.dwd_history import consolidated_delivery_available, load_consolidated_dwd
 from pipeline.lear.lear_model import (

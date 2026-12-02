@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import call, patch
 
 import run_full_evaluation as runner
-from experiment_manifest import SQRA_RUNS, lear_runs
+from pipeline.experiment_manifest import SQRA_RUNS, lear_runs
 
 
 def _config(root: Path) -> SimpleNamespace:

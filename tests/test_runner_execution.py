@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import call, patch
 
 import run_full_experiment as runner
-from experiment_manifest import SQRA_RUNS, lear_runs
+from pipeline.experiment_manifest import SQRA_RUNS, lear_runs
 
 
 def _main_config(root=Path("unused")):

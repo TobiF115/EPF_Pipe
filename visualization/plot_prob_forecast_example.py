@@ -30,7 +30,7 @@ import sys
 
 _HERE = Path(__file__).parent.parent  # points to repository root
 sys.path.insert(0, str(_HERE))
-from experiment_config import load_experiment_config
+from pipeline.experiment_config import load_experiment_config
 from pipeline.delivery_index import (
     delivery_clock_index,
     read_forecast_csv as read_canonical_forecast_csv,

@@ -17,8 +17,8 @@ import subprocess
 import sys
 from typing import Mapping, Sequence
 
-from experiment_config import ExperimentConfig, load_experiment_config
-from experiment_manifest import SQRA_RUNS, LearRun, lear_runs
+from pipeline.experiment_config import ExperimentConfig, load_experiment_config
+from pipeline.experiment_manifest import SQRA_RUNS, LearRun, lear_runs
 from pipeline.forecast_schema import FORECAST_SCHEMA_VERSION
 
 

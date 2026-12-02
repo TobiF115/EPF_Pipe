@@ -28,7 +28,7 @@ from evaluation.evaluation_core import (  # noqa: E402
     point_model_files,
     plot_gw_heatmap,
 )
-from experiment_config import ExperimentConfig, load_experiment_config  # noqa: E402
+from pipeline.experiment_config import ExperimentConfig, load_experiment_config  # noqa: E402
 from pipeline.lear.lear_model import compute_metrics  # noqa: E402
 
 

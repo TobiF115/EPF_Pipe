@@ -17,7 +17,7 @@ from zipfile import ZIP_STORED, BadZipFile, ZipFile
 
 import requests
 
-from dwd_icon_downloader import download_file
+from pipeline.dwd_icon_downloader import download_file
 from pipeline.operational.config import OperationalConfig
 from pipeline.dwd_raw import (
     EXPECTED_LEADS,

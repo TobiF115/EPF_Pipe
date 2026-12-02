@@ -28,9 +28,10 @@ env/
 !/data/shapefile/
 !/data/shapefile/**
 
-# Local operational automation and runtime locks
+# Local operational automation and runtime output (logs, payloads, locks)
 /update_github.py
-/output/**/*.lock
+/output/*
+!/output/.gitkeep
 
 # OS
 .DS_Store
@@ -40,10 +41,20 @@ Thumbs.db
 .vscode/settings.json
 .idea/
 .agents/
-.codex/  
+.codex/
 
 # Credentials
 *.env
 .env
 # Local interpreter chosen by scripts/vm/register_tasks.ps1
 /scripts/vm/python_path.txt
+
+# Operational model state written on the machine that runs the pipeline:
+# the D-1 12:00 models (former --lstm-cl-daily), daily checkpoints and
+# forecasts. Only the pretrained models of the other slots are tracked.
+/results/operational/mlp/lstm_custom_loss/adaptive/
+/results/operational/mlp/lstm_custom_loss/pretrained_only/
+/results/operational/mlp/lstm_custom_loss/rolling_window/
+/results/operational/mlp/lstm_custom_loss/*/*/checkpoints/
+/results/operational/mlp/lstm_custom_loss/*/forecast_*
+/results/operational/mlp/forecast_*
