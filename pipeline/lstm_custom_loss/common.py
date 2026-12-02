@@ -624,11 +624,17 @@ class ModelStore:
                 f"after {not_after}; a forecast for that target would use future data."
             )
         candidates = [d for d in self.checkpoint_dates() if pretrained.covers_through < d <= not_after]
-        if not candidates:
-            return pretrained
-        npz_path, json_path = self._paths(f"covers_{candidates[-1].isoformat()}")
-        payload = json.loads(json_path.read_text(encoding="utf-8"))
-        return pretrained.with_parameters(self._parameters(npz_path), candidates[-1], payload["metadata"])
+        shapes = [p.shape for p in pretrained.parameters]
+        for day in reversed(candidates):
+            npz_path, json_path = self._paths(f"covers_{day.isoformat()}")
+            parameters = self._parameters(npz_path)
+            # A pretrained model replaced by a different input set (e.g. from
+            # git) leaves checkpoints of the old network behind; skip them.
+            if [p.shape for p in parameters] != shapes:
+                continue
+            payload = json.loads(json_path.read_text(encoding="utf-8"))
+            return pretrained.with_parameters(parameters, day, payload["metadata"])
+        return pretrained
 
 
 # ====================================================================

@@ -15,7 +15,7 @@ branch (d1 window +/-8 MTUs, d2/d7 same MTU) thus links each output to the
 latest known profile, whatever its age.
 
 EXAA (``exaa_d0``) is added only when the slot uses it. Load: the 96-MTU
-day-ahead forecast (``load_d0``) for modes ``required``/``optional``, the
+day-ahead forecast (``load_d0``) for mode ``required``, the
 daily week-ahead minimum and maximum (``load_wa_max_d0``, ``load_wa_min_d0``)
 for mode ``week_ahead``, nothing for ``none``.
 """
@@ -165,10 +165,9 @@ def fill_missing_target_load(
 ) -> Optional[str]:
     """Replace a missing target-day load forecast by the D-7 forecast (same weekday).
 
-    Covers the day-ahead (``load_d0_*``) and week-ahead (``load_wa_*``) columns.
-    Returns a description of the substitution, or ``None`` if the target-day
+        Returns a description of the substitution, or ``None`` if the target-day
     forecast is complete. Used by slots whose deadline may precede the
-    ENTSO-E publication (load modes ``optional`` and ``week_ahead``).
+    ENTSO-E publication (load mode ``week_ahead``).
     """
     load_columns = [c for c in X.columns if c.startswith(("load_d0_", "load_wa_"))]
     if not load_columns:

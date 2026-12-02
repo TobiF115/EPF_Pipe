@@ -59,7 +59,7 @@ class SlotRegistryTests(unittest.TestCase):
         self.assertEqual([n for n, s in SLOTS.items() if s.use_exaa], ["d1_1200"])
         self.assertEqual(get_slot("d2_1200").load_mode, "week_ahead")
         self.assertEqual(get_slot("d3_1200").load_mode, "week_ahead")
-        self.assertEqual(get_slot("d1_0700").load_mode, "optional")
+        self.assertEqual(get_slot("d1_0700").load_mode, "none")
         self.assertEqual(get_slot("d1_1100").load_mode, "required")
         with self.assertRaises(ValueError):
             SlotSpec("x", "x", 2, time(12), use_exaa=True, load_mode="none", weather_model="icon-eu")
@@ -220,35 +220,6 @@ class WeekAheadLoadTests(unittest.TestCase):
         self.assertEqual(X["load_wa_max_d0"].iloc[-1], 122.0)
 
 
-class OptionalLoadTests(unittest.TestCase):
-    def test_unpublished_target_day_keeps_cached_history(self):
-        from market_cache import load_or_fetch_frame
-        from pipeline.operational.slot_runner import _tolerate_unpublished
-
-        class NoMatchingDataError(Exception):
-            pass
-
-        def unpublished(start, end):
-            raise NoMatchingDataError()
-
-        first, target = date(2026, 11, 25), date(2026, 12, 3)
-        index = pd.date_range(pd.Timestamp(first, tz=TZ), pd.Timestamp(target, tz=TZ), freq="15min", inclusive="left")
-        history = pd.DataFrame({"load_forecast": np.arange(len(index), dtype=float)}, index=index)
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "load_forecast.csv"
-            history.to_csv(path)
-            with self.assertRaises(NoMatchingDataError):
-                load_or_fetch_frame(path, pd.Timestamp(first, tz=TZ), pd.Timestamp(target, tz=TZ),
-                                    unpublished, timezone=TZ, allow_incomplete=True)
-            frame = load_or_fetch_frame(
-                path, pd.Timestamp(first, tz=TZ), pd.Timestamp(target, tz=TZ),
-                _tolerate_unpublished(unpublished, "load"), timezone=TZ, allow_incomplete=True,
-            )
-        self.assertEqual(len(frame), len(index) + 96)
-        np.testing.assert_array_equal(frame["load_forecast"].iloc[: len(index)], history["load_forecast"])
-        self.assertTrue(frame["load_forecast"].iloc[len(index):].isna().all())
-
-
 class SlotFeatureTests(unittest.TestCase):
     def test_role_lags(self):
         self.assertEqual(price_lags(1), {"price_d1": 1, "price_d2": 2, "price_d7": 7})
@@ -303,6 +274,24 @@ class SlotFeatureTests(unittest.TestCase):
         note = fill_missing_target_load(X, date(2026, 1, 10))
         self.assertIn("2026-01-03", note)
         self.assertTrue((X.iloc[-1] == 2.0).all())
+
+
+class CheckpointCompatibilityTests(unittest.TestCase):
+    def test_checkpoints_of_another_input_set_are_ignored(self):
+        import shutil
+
+        new = MODEL_ROOT / "d1_0700" / "adaptive"   # without load
+        old = ModelStore(MODEL_ROOT / "d1_1100" / "adaptive").load_pretrained()  # with load
+        with tempfile.TemporaryDirectory() as tmp:
+            for suffix in (".npz", ".json"):
+                shutil.copy(new / f"pretrained{suffix}", Path(tmp) / f"pretrained{suffix}")
+            store = ModelStore(Path(tmp))
+            pretrained = store.load_pretrained()
+            day = pretrained.covers_through + timedelta(days=5)
+            store.save_checkpoint(old.with_parameters(old.parameters, day, {}))
+            self.assertEqual(store.load_latest(not_after=day).covers_through, pretrained.covers_through)
+            store.save_checkpoint(pretrained.with_parameters(pretrained.parameters, day - timedelta(days=1), {}))
+            self.assertEqual(store.load_latest(not_after=day).covers_through, day - timedelta(days=1))
 
 
 class HorizonModelTests(unittest.TestCase):

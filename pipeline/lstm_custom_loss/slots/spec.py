@@ -14,9 +14,8 @@ EPEX DE-LU prices D    after the SDAC auction, ~12:45-13:00 on D-1
 EXAA prices D          auction 10:15 on D-1; on ENTSO-E (sequence 2) only
                        around 11:30-11:40 -> usable only at D-1 12:00
 ENTSO-E DA load D      legally due by D-1 10:00 (gate closure - 2 h); not
-                       published on D-2 -> required from D-1 11:00, used
-                       when present and replaced by the D-7 forecast
-                       otherwise at D-1 07:00-10:00
+                       published on D-2 -> required from D-1 11:00; not
+                       an input at D-1 07:00-10:00 (not reliably published)
 ENTSO-E week-ahead     daily min/max of D (A31), released weekly for the
 load D                 following week -> used at D-2/D-3; D-7 values when
                        the target week is not released yet
@@ -54,7 +53,7 @@ from zoneinfo import ZoneInfo
 
 from pipeline.lstm_custom_loss.common import MODEL_ROOT
 
-LOAD_MODES = ("required", "optional", "week_ahead", "none")
+LOAD_MODES = ("required", "week_ahead", "none")
 WEATHER_MODELS = ("icon-d2", "icon-eu")
 
 # Observed publication delays (time from nominal run start to the last file).
@@ -189,10 +188,10 @@ SLOTS: dict[str, SlotSpec] = {
     for spec in (
         _slot("d3_1200", "D-3 12:00", 3, 12, use_exaa=False, load_mode="week_ahead", weather_model="icon-eu"),
         _slot("d2_1200", "D-2 12:00", 2, 12, use_exaa=False, load_mode="week_ahead", weather_model="icon-eu"),
-        _slot("d1_0700", "D-1 07:00", 1, 7, use_exaa=False, load_mode="optional", weather_model="icon-d2"),
-        _slot("d1_0800", "D-1 08:00", 1, 8, use_exaa=False, load_mode="optional", weather_model="icon-d2"),
-        _slot("d1_0900", "D-1 09:00", 1, 9, use_exaa=False, load_mode="optional", weather_model="icon-d2"),
-        _slot("d1_1000", "D-1 10:00", 1, 10, use_exaa=False, load_mode="optional", weather_model="icon-d2"),
+        _slot("d1_0700", "D-1 07:00", 1, 7, use_exaa=False, load_mode="none", weather_model="icon-d2"),
+        _slot("d1_0800", "D-1 08:00", 1, 8, use_exaa=False, load_mode="none", weather_model="icon-d2"),
+        _slot("d1_0900", "D-1 09:00", 1, 9, use_exaa=False, load_mode="none", weather_model="icon-d2"),
+        _slot("d1_1000", "D-1 10:00", 1, 10, use_exaa=False, load_mode="none", weather_model="icon-d2"),
         _slot("d1_1100", "D-1 11:00", 1, 11, use_exaa=False, load_mode="required", weather_model="icon-d2"),
         # The former run_pipeline.py --lstm-cl-daily models: same inputs, model
         # directories and challenge IDs 2/8; now with the newest ICON-D2 run
