@@ -15,9 +15,9 @@ branch (d1 window +/-8 MTUs, d2/d7 same MTU) thus links each output to the
 latest known profile, whatever its age.
 
 EXAA (``exaa_d0``) is added only when the slot uses it. Load: the 96-MTU
-day-ahead forecast (``load_d0``) for mode ``required``, the
-daily week-ahead minimum and maximum (``load_wa_max_d0``, ``load_wa_min_d0``)
-for mode ``week_ahead``, nothing for ``none``.
+day-ahead forecast (``load_d0``) for mode ``required``, nothing for ``none``.
+Inputs that are not yet published at a slot's deadline are not used at all;
+they are never replaced by older values.
 """
 
 from __future__ import annotations
@@ -123,14 +123,6 @@ def build_slot_matrices(
     daily_index = pd.date_range(first_feature_date, target_date, freq="D", tz=timezone)
     if spec.load_mode == "none":
         load_block = pd.DataFrame(index=daily_index)
-    elif spec.load_mode == "week_ahead":
-        if load is None:
-            raise ValueError(f"Slot {spec.name} requires the week-ahead load forecast.")
-        load_block = load.copy()
-        if load_block.index.tz != daily_index.tz:
-            load_block.index = load_block.index.tz_convert(daily_index.tz)
-        load_block = load_block.reindex(daily_index)[["load_wa_max", "load_wa_min"]]
-        load_block.columns = ["load_wa_max_d0", "load_wa_min_d0"]
     else:
         if load is None:
             raise ValueError(f"Slot {spec.name} requires the ENTSO-E load forecast.")
@@ -157,43 +149,10 @@ def build_slot_matrices(
     return X, Y
 
 
-def fill_missing_target_load(
-    X: pd.DataFrame,
-    target_date: date,
-    *,
-    proxy_lag_days: int = 7,
-) -> Optional[str]:
-    """Replace a missing target-day load forecast by the D-7 forecast (same weekday).
-
-        Returns a description of the substitution, or ``None`` if the target-day
-    forecast is complete. Used by slots whose deadline may precede the
-    ENTSO-E publication (load mode ``week_ahead``).
-    """
-    load_columns = [c for c in X.columns if c.startswith(("load_d0_", "load_wa_"))]
-    if not load_columns:
-        return None
-    rows = [i for i in X.index if pd.Timestamp(i).date() == target_date]
-    proxy_rows = [
-        i for i in X.index if pd.Timestamp(i).date() == target_date - timedelta(days=proxy_lag_days)
-    ]
-    if not rows:
-        raise ValueError(f"No feature row for target day {target_date}.")
-    current = X.loc[rows[0], load_columns].to_numpy(dtype=float)
-    if np.isfinite(current).all():
-        return None
-    if not proxy_rows or not np.isfinite(X.loc[proxy_rows[0], load_columns].to_numpy(dtype=float)).all():
-        raise ValueError(
-            f"Target-day load forecast for {target_date} is unpublished and the "
-            f"D-{proxy_lag_days} proxy is incomplete as well."
-        )
-    X.loc[rows[0], load_columns] = X.loc[proxy_rows[0], load_columns].to_numpy(dtype=float)
-    return f"load forecast of {target_date - timedelta(days=proxy_lag_days)} (D-{proxy_lag_days})"
-
 
 __all__ = [
     "PRICE_LAG_ROLES",
     "build_price_block",
     "build_slot_matrices",
-    "fill_missing_target_load",
     "price_lags",
 ]

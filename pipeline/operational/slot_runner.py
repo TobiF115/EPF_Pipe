@@ -56,7 +56,7 @@ from pipeline.lstm_custom_loss.common import MODEL_ROOT as LSTM_CL_MODEL_ROOT
 from pipeline.lstm_custom_loss.common import CustomLossLSTMConfig, ModelStore
 from pipeline.lstm_custom_loss.common import pretrain_state as custom_loss_pretrain_state
 from pipeline.lstm_custom_loss.slots import SLOTS, SlotSpec, get_slot, slot_members
-from pipeline.lstm_custom_loss.slots.features import build_slot_matrices, fill_missing_target_load
+from pipeline.lstm_custom_loss.slots.features import build_slot_matrices
 from pipeline.lstm_custom_loss.slots.spec import (
     ICON_D2_READY_AFTER,
     ICON_EU_READY_AFTER,
@@ -75,7 +75,6 @@ from pipeline.operational.energy_arena import (
 )
 from pipeline.operational.locking import interprocess_lock
 from pipeline.operational.prepare_dwd import prepare_target_dwd
-from pipeline.operational.week_ahead_load import load_week_ahead
 
 ICON_D2_HISTORY_RUNS = ("06", "09", "03", "00")
 ICON_EU_HISTORY_RUNS = ("06", "00", "12", "18")
@@ -323,12 +322,7 @@ def load_slot_market_data(
             raise ExaaUnavailableError(str(exc)) from exc
 
     load = None
-    if spec.load_mode == "week_ahead":
-        load = load_week_ahead(
-            config.entsoe_load_cache_dir, start_date, target_date,
-            api_key=config.entsoe_api_key, timezone=tz,
-        )
-    elif spec.load_mode != "none":
+    if spec.load_mode != "none":
         def load_frame(require_target: bool) -> pd.DataFrame:
             frame = load_or_fetch_frame(
                 config.entsoe_load_cache_dir / "load_forecast.csv", start, target,
@@ -460,11 +454,6 @@ def execute_slot_pipeline(
         spec, prices=prices, exaa=exaa, load=load, weather=weather,
         first_feature_date=first_day, target_date=target_date, timezone=config.timezone,
     )
-    load_note = None
-    if spec.load_mode == "week_ahead":
-        load_note = fill_missing_target_load(X, target_date)
-        if load_note:
-            print(f"WARNING: target-day load forecast unpublished; using the {load_note}", flush=True)
     day_metadata = {
         first_day + timedelta(days=k): {
             "weather_source": sources.get(first_day + timedelta(days=k), "missing")
@@ -530,7 +519,6 @@ def execute_slot_pipeline(
                 "price_lags_days": [horizon, horizon + 1, 7],
                 "exaa": spec.use_exaa,
                 "load_mode": spec.load_mode,
-                "load_substitute": load_note,
                 "weather_model": spec.weather_model,
                 "weather_run": f"{issue_date} {run_hour} UTC",
                 "target_day_weather": target_source,
@@ -567,7 +555,6 @@ def execute_slot_pipeline(
         "models": spec.name,
         "target_start": targets.target_start.isoformat(),
         "weather_run": f"{spec.weather_model} {issue_date} {run_hour} UTC",
-        "load_substitute": load_note,
         "members": {name: info["state_covers_through"] for name, info in member_info.items()},
         "forecast_mean_eur_per_mwh": float(forecast["y_pred"].mean()),
         "forecast": str(output_dir / f"{stem}.csv"),

@@ -14,7 +14,6 @@ from pipeline.lstm_custom_loss.slots import SLOTS, get_slot, slot_members
 from pipeline.lstm_custom_loss.slots.features import (
     build_price_block,
     build_slot_matrices,
-    fill_missing_target_load,
     price_lags,
 )
 from pipeline.lstm_custom_loss.slots.spec import SlotSpec
@@ -57,8 +56,8 @@ class SlotRegistryTests(unittest.TestCase):
     def test_information_sets(self):
         self.assertEqual([s.horizon_days for s in SLOTS.values()], [3, 2, 1, 1, 1, 1, 1, 1])
         self.assertEqual([n for n, s in SLOTS.items() if s.use_exaa], ["d1_1200"])
-        self.assertEqual(get_slot("d2_1200").load_mode, "week_ahead")
-        self.assertEqual(get_slot("d3_1200").load_mode, "week_ahead")
+        self.assertEqual(get_slot("d2_1200").load_mode, "none")
+        self.assertEqual(get_slot("d3_1200").load_mode, "none")
         self.assertEqual(get_slot("d1_0700").load_mode, "none")
         self.assertEqual(get_slot("d1_1100").load_mode, "required")
         with self.assertRaises(ValueError):
@@ -184,42 +183,6 @@ class StartAtTests(unittest.TestCase):
             slot_runner.wait_until_local_start(time(6, 30), TZ, now=datetime(2026, 12, 2, 1, 0, tzinfo=ZoneInfo(TZ)))
 
 
-class WeekAheadLoadTests(unittest.TestCase):
-    def test_cache_refetches_only_missing_days(self):
-        from pipeline.operational.week_ahead_load import load_week_ahead
-
-        calls = []
-
-        def fetcher(first, last, *, api_key, timezone):
-            calls.append((first, last))
-            days = pd.date_range(first, min(last, date(2026, 12, 6)), freq="D", tz=timezone)
-            return pd.DataFrame({"load_wa_max": 70000.0, "load_wa_min": 45000.0}, index=days)
-
-        with tempfile.TemporaryDirectory() as tmp:
-            frame = load_week_ahead(Path(tmp), date(2026, 12, 1), date(2026, 12, 8),
-                                    api_key="", timezone=TZ, fetcher=fetcher)
-            self.assertEqual(int(frame["load_wa_max"].notna().sum()), 6)  # 8 days, 2 unpublished
-            load_week_ahead(Path(tmp), date(2026, 12, 1), date(2026, 12, 8),
-                            api_key="", timezone=TZ, fetcher=fetcher)
-            self.assertEqual(calls[-1], (date(2026, 12, 7), date(2026, 12, 8)))
-
-    def test_week_ahead_block_and_d7_substitute(self):
-        first, target = date(2026, 1, 1), date(2026, 1, 30)
-        index = pd.date_range(first, target, freq="D", tz=TZ)
-        weather = pd.DataFrame({"wind_speed_cluster_0_h00": 1.0}, index=index)
-        load = pd.DataFrame({"load_wa_max": np.arange(30.0) + 100, "load_wa_min": np.arange(30.0)}, index=index)
-        load.iloc[-1] = np.nan  # target week not released yet
-        X, _ = build_slot_matrices(
-            get_slot("d2_1200"), prices=_prices(first, 30), exaa=None, load=load, weather=weather,
-            first_feature_date=date(2026, 1, 12), target_date=target, timezone=TZ,
-        )
-        self.assertIn("load_wa_max_d0", X.columns)
-        self.assertFalse(any(c.startswith("load_d0") for c in X.columns))
-        note = fill_missing_target_load(X, target)
-        self.assertIn("2026-01-23", note)
-        self.assertEqual(X["load_wa_max_d0"].iloc[-1], 122.0)
-
-
 class SlotFeatureTests(unittest.TestCase):
     def test_role_lags(self):
         self.assertEqual(price_lags(1), {"price_d1": 1, "price_d2": 2, "price_d7": 7})
@@ -264,16 +227,6 @@ class SlotFeatureTests(unittest.TestCase):
             pd.testing.assert_series_equal(X.iloc[-1], X2.iloc[-1])
             self.assertTrue(Y.loc[Y.index > last_known].isna().all().all())
             self.assertTrue(np.isfinite(Y.loc[last_known]).all())
-
-    def test_missing_target_load_uses_d7(self):
-        index = pd.date_range("2026-01-01", periods=10, freq="D", tz=TZ)
-        X = pd.DataFrame({f"load_d0_mtu{m:02d}": np.arange(10.0) for m in range(2)}, index=index)
-        X = X.rename(columns=lambda c: c.replace("mtu", "mtu_"))
-        self.assertIsNone(fill_missing_target_load(X, date(2026, 1, 10)))
-        X.iloc[-1] = np.nan
-        note = fill_missing_target_load(X, date(2026, 1, 10))
-        self.assertIn("2026-01-03", note)
-        self.assertTrue((X.iloc[-1] == 2.0).all())
 
 
 class CheckpointCompatibilityTests(unittest.TestCase):

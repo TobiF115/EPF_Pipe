@@ -2,7 +2,7 @@
 
 * EPEX lags (roles d1/d2/d7): D-2, D-3, D-7; seven-day mean ending D-2
 * target-day EXAA: no (published after the deadline)
-* ENTSO-E day-ahead load: week_ahead
+* ENTSO-E load: no (day-ahead load published only on D-1)
 * weather: ICON-EU, newest run complete before the deadline
 * models: results/operational/mlp/lstm_custom_loss/d2_1200/<member>
 """

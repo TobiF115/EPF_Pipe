@@ -48,7 +48,7 @@ Observed on opendata.dwd.de, ENTSO-E and in the pipeline logs (Dec 2026).
 | EPEX DE-LU prices of `D` | ~12:45-13:00 on D-1 | at 12:00 on D-k the newest known day is D-k |
 | EXAA prices of `D` | auction 10:15 on D-1; ENTSO-E ~11:30-11:40 | only D-1 12:00 |
 | ENTSO-E day-ahead load of `D` (96 MTUs) | legally by 10:00 on D-1; not on D-2 | only D-1 11:00 and 12:00 (not an input at 07-10 h) |
-| ENTSO-E week-ahead load of `D` (daily min/max) | weekly for the following week | D-2/D-3 (D-7 substitute until the week is released) |
+| ENTSO-E week-ahead load of `D` (daily min/max) | weekly for the following week | not used (target week not always released at D-2/D-3) |
 | ICON-D2, 2.2 km, +48 h | every 3 h; complete ~1 h 21 min after the run | D-1 slots; too short for D-2/D-3 |
 | ICON-EU, 6.5 km, +120 h | 00/06/12/18 UTC; complete ~3 h 25 min after the run | D-2/D-3 (hourly to +78 h, 3-hourly after) |
 | MOSMIX_S / MOSMIX_L | hourly ~+42 min / 4x daily, +240 h | not used: station KMZ/XML, global radiation only |
@@ -60,8 +60,8 @@ daily update (none / last 7 days / validated single day).
 
 | Slot | EPEX lags d1/d2/d7 + 7-day mean | EXAA D | Load | Weather of D (winter / summer) |
 |---|---|---|---|---|
-| `d3_1200` | D-3, D-4, D-7; mean D-9..D-3 | – | week-ahead min/max | ICON-EU 06Z of D-3 |
-| `d2_1200` | D-2, D-3, D-7; mean D-8..D-2 | – | week-ahead min/max | ICON-EU 06Z of D-2 |
+| `d3_1200` | D-3, D-4, D-7; mean D-9..D-3 | – | – | ICON-EU 06Z of D-3 |
+| `d2_1200` | D-2, D-3, D-7; mean D-8..D-2 | – | – | ICON-EU 06Z of D-2 |
 | `d1_0700` | D-1, D-2, D-7; mean D-7..D-1 | – | – | ICON-D2 03Z / 03Z |
 | `d1_0800` | D-1, D-2, D-7; mean D-7..D-1 | – | – | ICON-D2 03Z / 03Z |
 | `d1_0900` | D-1, D-2, D-7; mean D-7..D-1 | – | – | ICON-D2 06Z / 03Z |

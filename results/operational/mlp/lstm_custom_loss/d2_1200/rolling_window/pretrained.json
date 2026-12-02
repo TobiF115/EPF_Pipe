@@ -7,17 +7,17 @@
     "pretrain_first_day": "2025-01-02",
     "pretrain_last_day": "2026-11-13",
     "pretrain_days": 681,
-    "input_channels": 27,
+    "input_channels": 25,
     "skip_links_per_output": 20,
     "selected_epochs": [
-      4,
-      27
+      3,
+      20
     ],
     "train_loss": {
-      "loss": 0.4022399740531181,
-      "mae": 0.39209991115146764,
-      "jsd": 0.015479750429048797,
-      "smoothness": 0.3374861050407157
+      "loss": 0.41450486371054274,
+      "mae": 0.4048725053612971,
+      "jsd": 0.0164918343510954,
+      "smoothness": 0.3205288838298175
     },
     "config": {
       "pretrain": {
@@ -57,7 +57,7 @@
     "slot": "d2_1200",
     "horizon_days": 2,
     "use_exaa": false,
-    "load_mode": "week_ahead"
+    "load_mode": "none"
   },
   "hidden_units": 32,
   "columns": [
@@ -1141,8 +1141,6 @@
     "sw_dir_cluster_4_mtu93",
     "sw_dir_cluster_4_mtu94",
     "sw_dir_cluster_4_mtu95",
-    "load_wa_max_d0",
-    "load_wa_min_d0",
     "is_15min_market",
     "weekday_0",
     "weekday_1",
@@ -7485,16 +7483,6 @@
       "asinh_robust",
       102.08,
       28.036007951940928
-    ],
-    "load_wa_max_d0": [
-      "robust",
-      63366.654732,
-      5602.005466949707
-    ],
-    "load_wa_min_d0": [
-      "robust",
-      42675.324421,
-      3674.3337601194517
     ],
     "is_15min_market": [
       "identity"
