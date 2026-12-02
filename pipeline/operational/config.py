@@ -113,8 +113,8 @@ class OperationalConfig:
 
 def load_operational_config(repo_root: Path | str | None = None) -> OperationalConfig:
     """Load daily-pipeline settings after loading the repository's ``.env``."""
-    root = Path(repo_root or Path.cwd()).resolve()
-    historical = load_experiment_config(root)
+    historical = load_experiment_config(repo_root)
+    root = historical.repo_root
 
     point_variant = _choice("POINT_FORECAST_VARIANT", "fundamental", MODEL_VARIANTS)
     sqra_variant = _choice("SQRA_FORECAST_VARIANT", "auto", SQRA_VARIANTS)

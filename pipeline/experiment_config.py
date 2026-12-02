@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 def _find_repo_root(start: Path | None = None) -> Path:
-    current = (start or Path.cwd()).resolve()
+    current = (start or Path(__file__).resolve().parent).resolve()
     for candidate in (current, *current.parents):
         if (candidate / ".env.example").exists() and (candidate / "pipeline").exists():
             return candidate
@@ -17,7 +17,7 @@ def _find_repo_root(start: Path | None = None) -> Path:
 
 
 def _load_env_file(path: Path) -> None:
-    """Load simple KEY=VALUE entries without overriding the process environment."""
+    """Load KEY=VALUE entries, preserving non-empty process environment values."""
     if not path.exists():
         return
     for raw_line in path.read_text(encoding="utf-8").splitlines():
@@ -27,8 +27,8 @@ def _load_env_file(path: Path) -> None:
         key, value = line.split("=", 1)
         key = key.strip()
         value = value.strip().strip('"').strip("'")
-        if key:
-            os.environ.setdefault(key, value)
+        if key and not os.environ.get(key, "").strip():
+            os.environ[key] = value
 
 
 def env_bool(name: str, default: bool = False) -> bool:
