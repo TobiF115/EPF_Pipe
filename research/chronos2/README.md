@@ -14,10 +14,11 @@ Chronos-2 needs Python >= 3.10, the pipeline environment (`forecast`) is 3.9,
 so this folder has its own environment (Python 3.12, CPU only):
 
 ```powershell
+py install 3.12                     # only if "py -3.12 --version" finds no 3.12
 py -3.12 -m venv research\chronos2\.venv
-research\chronos2\.venv\Scripts\python.exe -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
-research\chronos2\.venv\Scripts\python.exe -m pip install -r research\chronos2\requirements.txt
-research\chronos2\.venv\Scripts\python.exe research\chronos2\smoke_test.py
+.\research\chronos2\.venv\Scripts\python.exe -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+.\research\chronos2\.venv\Scripts\python.exe -m pip install -r research\chronos2\requirements.txt
+.\research\chronos2\.venv\Scripts\python.exe research\chronos2\smoke_test.py
 ```
 
 Models (Hugging Face, revision used): `amazon/chronos-2` @ `29ec3766d36d6f73f0696f85560a422f50e8498c`,
@@ -28,7 +29,7 @@ forecast with 8192 steps of context 2.2 s, peak RSS 0.9 GiB.
 ## Reproduce
 
 ```powershell
-$py = "research\chronos2\.venv\Scripts\python.exe"
+$py = ".\research\chronos2\.venv\Scripts\python.exe"
 & $py research\chronos2\data.py                       # -> data/chronos2/dataset.parquet
 & $py research\chronos2\forecast.py --config main context_512h no_covariates `
       --start 2026-10-01 --end 2026-11-24             # resumable, one file per day (all configs below)

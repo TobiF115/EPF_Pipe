@@ -131,11 +131,12 @@ Backtest and fine-tuning: `research/chronos2/README.md`.
 powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1 -WhatIf
 powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1
 # 5. Chronos-2 environment for the 11:00/12:00 ensemble (Python 3.12, CPU only, ~1.5 GB)
+py install 3.12                     # only if "py -3.12 --version" finds no 3.12
 py -3.12 -m venv research\chronos2\.venv
-research\chronos2\.venv\Scripts\python.exe -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
-research\chronos2\.venv\Scripts\python.exe -m pip install -r research\chronos2\requirements.txt
+.\research\chronos2\.venv\Scripts\python.exe -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+.\research\chronos2\.venv\Scripts\python.exe -m pip install -r research\chronos2\requirements.txt
 #    download the base model once (amazon/chronos-2, pinned revision), then test
-research\chronos2\.venv\Scripts\python.exe -c "from chronos import Chronos2Pipeline; Chronos2Pipeline.from_pretrained('results/operational/chronos2/d1_1100/model')"
+.\research\chronos2\.venv\Scripts\python.exe -c "from chronos import Chronos2Pipeline; Chronos2Pipeline.from_pretrained('results/operational/chronos2/d1_1100/model')"
 .\forecast\Scripts\python.exe -m unittest tests.test_chronos2_ensemble
 ```
 
