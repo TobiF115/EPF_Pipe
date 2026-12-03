@@ -11,9 +11,11 @@ backtest forecasts of these two configs exactly.
 ## Setup
 
 Chronos-2 needs Python >= 3.10, the pipeline environment (`forecast`) is 3.9,
-so this folder has its own environment (Python 3.12, CPU only):
+so this folder has its own environment (Python 3.12, CPU only). PyTorch on
+Windows needs the Microsoft Visual C++ Redistributable:
 
 ```powershell
+winget install -e --id Microsoft.VCRedist.2015+.x64   # once, asks for admin rights
 py install 3.12                     # only if "py -3.12 --version" finds no 3.12
 py -3.12 -m venv research\chronos2\.venv
 .\research\chronos2\.venv\Scripts\python.exe -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu

@@ -25,6 +25,7 @@ DA_Price_Forecasting_Pipeline_DE_LU/
 │   ├── mlp/                        # neural point models (MLP, LSTM variants)
 │   ├── lstm_custom_loss/           # custom-loss LSTM ensemble
 │   │   └── slots/                  # one folder per submission time (see its README)
+│   ├── chronos2/                   # Chronos-2 inference + LSTM ensemble (D-1 11:00/12:00)
 │   ├── experiment_config.py        # shared pipeline configuration
 │   ├── experiment_manifest.py      # canonical model configurations
 │   ├── market_cache.py             # persistent market-data caches
@@ -34,6 +35,7 @@ DA_Price_Forecasting_Pipeline_DE_LU/
 ├── preprocessing/                  # historical ERA5 and ICON-D2 preparation
 ├── evaluation/                     # metrics, backtests, benchmark runs
 ├── visualization/                  # thesis tables and figures
+├── research/chronos2/              # Chronos-2 backtests and fine-tuning (own Python 3.12 env)
 ├── scripts/
 │   ├── prepare_dwd_data.py         # daily ICON-D2 preparation
 │   ├── sync_upstream_weather.py    # merge ICON-D2 histories from the upstream repository
@@ -416,9 +418,16 @@ submission times D-1 07:00-11:00 (forecast for tomorrow) and, at 11:15,
 D-3/D-2/D-1 12:00 (forecasts for the next three days). Each slot has its own
 models (submitting to challenges 2/8 for its own target day) and the newest inputs published
 before its deadline (D-2/D-3 use ICON-EU; inputs not yet published at a deadline are left out, never replaced by older values).
-D-1 12:00 uses the models of the former `--lstm-cl-daily` run. Inputs per
-slot and the Windows Task Scheduler setup:
-[pipeline/lstm_custom_loss/slots/README.md](pipeline/lstm_custom_loss/slots/README.md).
+D-1 12:00 uses the models of the former `--lstm-cl-daily` run.
+
+D-1 11:00 and 12:00 submit an ensemble with a LoRA fine-tuned Chronos-2
+model (12:00 with EXAA): 0.4 x LSTM + 0.6 x Chronos-2 for the point and every
+quantile, Chronos-2 alone for the delivery hours 00:00-06:00. Chronos-2 runs
+inference only, in its own Python 3.12 environment (`research/chronos2/.venv`);
+if it is missing or fails, the LSTMs are submitted alone. Inputs per slot,
+the ensemble, the Chronos-2 environment and the Windows Task Scheduler setup:
+[pipeline/lstm_custom_loss/slots/README.md](pipeline/lstm_custom_loss/slots/README.md);
+backtests and fine-tuning: [research/chronos2/README.md](research/chronos2/README.md).
 
 ```powershell
 python run_slot.py --list

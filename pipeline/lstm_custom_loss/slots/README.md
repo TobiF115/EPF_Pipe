@@ -14,7 +14,8 @@ Daily schedule (local time, Europe/Berlin):
 Every slot has its own folder with the three members of the custom-loss
 ensemble, trained and updated separately, and submits the mean of the three
 point forecasts for its own target day to the DE-LU challenges 2 (point) and
-8 (quantiles). Energy Arena accepts submissions up to 7 days before a deadline,
+8 (quantiles); D-1 11:00 and 12:00 blend it with Chronos-2 (see
+[below](#lstm--chronos-2-ensemble-d-1-1100-and-1200)). Energy Arena accepts submissions up to 7 days before a deadline,
 scores the latest valid one and separates information-cutoff tracks by
 submission time:
 
@@ -108,7 +109,7 @@ Chronos-2 alone had MAE 19.0 / 16.6 against 41.4 / 26.6 for the LSTMs
 (11:00 / 12:00). Chronos-2 uses 512 h of 15-minute context with the load forecast and
 the ICON-D2 C5 wind/radiation of the slot's weather run; the 12:00 model also
 the EXAA price (fallback without EXAA: the 11:00 model). It runs in its own
-Python environment (~30 s load + ~5 s forecast on 4 CPU cores); if it fails,
+Python environment (~15 s per slot including model load); if it fails,
 the slot submits the LSTMs alone and logs a warning. Outputs next to the
 ensemble: `*_lstm.csv`, `*_lstm_quantiles.csv`, `*_chronos2.csv/.json`; the
 slot JSON records the weights under `chronos2_ensemble`. Switches:
@@ -131,6 +132,9 @@ Backtest and fine-tuning: `research/chronos2/README.md`.
 powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1 -WhatIf
 powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1
 # 5. Chronos-2 environment for the 11:00/12:00 ensemble (Python 3.12, CPU only, ~1.5 GB)
+#    PyTorch needs the Microsoft Visual C++ Redistributable (otherwise "WinError 126 ...
+#    c10.dll"); the installer asks for admin rights once.
+winget install -e --id Microsoft.VCRedist.2015+.x64
 py install 3.12                     # only if "py -3.12 --version" finds no 3.12
 py -3.12 -m venv research\chronos2\.venv
 .\research\chronos2\.venv\Scripts\python.exe -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
@@ -139,6 +143,15 @@ py -3.12 -m venv research\chronos2\.venv
 .\research\chronos2\.venv\Scripts\python.exe -c "from chronos import Chronos2Pipeline; Chronos2Pipeline.from_pretrained('results/operational/chronos2/d1_1100/model')"
 .\forecast\Scripts\python.exe -m unittest tests.test_chronos2_ensemble
 ```
+
+The base model lands in the Hugging Face cache of the Windows user
+(`%USERPROFILE%\.cache\huggingface`), so the tasks must run as that user.
+Warnings about `HF_TOKEN` and symlinks are harmless. In the unittest output,
+`exaa after forecast time` and `no interpreter` come from tests that provoke
+these failures on purpose; the two real runs print `Chronos-2 d1_1100 ...` and
+`Chronos-2 d1_1200 ...`. After a daily run,
+`Select-String <OPERATIONAL_OUTPUT_ROOT>\logs\lstm_cl_d1_1*.log -Pattern Chronos-2`
+shows whether the ensemble was submitted.
 
 The VM may use any time zone. All times above are Berlin times; the script
 converts each to the earliest local equivalent over the year and passes
