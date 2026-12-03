@@ -46,7 +46,7 @@ Observed on opendata.dwd.de, ENTSO-E and in the pipeline logs (Dec 2026).
 | Input | Published | Consequence |
 |---|---|---|
 | EPEX DE-LU prices of `D` | ~12:45-13:00 on D-1 | at 12:00 on D-k the newest known day is D-k |
-| EXAA prices of `D` | auction 10:15 on D-1; ENTSO-E ~11:30-11:40 | only D-1 12:00 |
+| EXAA prices of `D` | auction 10:15 on D-1; ENTSO-E ~11:15 | only D-1 12:00 |
 | ENTSO-E day-ahead load of `D` (96 MTUs) | legally by 10:00 on D-1; not on D-2 | only D-1 11:00 and 12:00 (not an input at 07-10 h) |
 | ENTSO-E week-ahead load of `D` (daily min/max) | weekly for the following week | not used (target week not always released at D-2/D-3) |
 | ICON-D2, 2.2 km, +48 h | every 3 h; complete ~1 h 21 min after the run | D-1 slots; too short for D-2/D-3 |
@@ -91,10 +91,30 @@ Quantiles: pooled persistence residuals with lag `h` around the ensemble mean.
 `python run_slot.py --slot d3_1200 d2_1200 d1_1200` runs the slots one after
 another, ordered by when their newest inputs are expected: D-3 and D-2 as
 soon as ICON-EU 06Z is complete (10:25 CET / 11:25 CEST), D-1 last because it
-waits for EXAA (ENTSO-E ~11:35) and, in winter, for ICON-D2 09Z (11:25 CET).
+waits for EXAA (ENTSO-E ~11:15) and, in winter, for ICON-D2 09Z (11:25 CET).
 EXAA is polled until 11:45; if it is still missing, the `d1_1100` models
 (same inputs without EXAA) are submitted for D-1 12:00. Each slot is
 independent: one failure does not stop the others.
+
+## LSTM + Chronos-2 ensemble (D-1 11:00 and 12:00)
+
+These two slots submit an ensemble of their LSTM forecast and a LoRA
+fine-tuned Chronos-2 model (`pipeline/chronos2/`, models in
+`results/operational/chronos2/<slot>/model`): point = 0.4 x LSTM point +
+0.6 x Chronos median, every quantile the same weighted mean of both quantiles
+at that level; in the delivery hours 00:00-06:00 (MTUs 1-24), where the LSTMs
+are weak, Chronos alone. On 8 November days with stored LSTM forecasts
+Chronos-2 alone had MAE 19.0 / 16.6 against 41.4 / 26.6 for the LSTMs
+(11:00 / 12:00). Chronos-2 uses 512 h of 15-minute context with the load forecast and
+the ICON-D2 C5 wind/radiation of the slot's weather run; the 12:00 model also
+the EXAA price (fallback without EXAA: the 11:00 model). It runs in its own
+Python environment (~30 s load + ~5 s forecast on 4 CPU cores); if it fails,
+the slot submits the LSTMs alone and logs a warning. Outputs next to the
+ensemble: `*_lstm.csv`, `*_lstm_quantiles.csv`, `*_chronos2.csv/.json`; the
+slot JSON records the weights under `chronos2_ensemble`. Switches:
+`CHRONOS2_ENSEMBLE`, `CHRONOS2_WEIGHT` (0.6), `CHRONOS2_ONLY_UNTIL_HOUR` (6),
+`CHRONOS2_PYTHON` (see `.env.example`).
+Backtest and fine-tuning: `research/chronos2/README.md`.
 
 ## Setup on the VM (Windows)
 
@@ -110,6 +130,13 @@ independent: one failure does not stop the others.
 #    logged off, add -LogonType Password (asks once for the Windows password).
 powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1 -WhatIf
 powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1
+# 5. Chronos-2 environment for the 11:00/12:00 ensemble (Python 3.12, CPU only, ~1.5 GB)
+py -3.12 -m venv research\chronos2\.venv
+research\chronos2\.venv\Scripts\python.exe -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+research\chronos2\.venv\Scripts\python.exe -m pip install -r research\chronos2\requirements.txt
+#    download the base model once (amazon/chronos-2, pinned revision), then test
+research\chronos2\.venv\Scripts\python.exe -c "from chronos import Chronos2Pipeline; Chronos2Pipeline.from_pretrained('results/operational/chronos2/d1_1100/model')"
+.\forecast\Scripts\python.exe -m unittest tests.test_chronos2_ensemble
 ```
 
 The VM may use any time zone. All times above are Berlin times; the script

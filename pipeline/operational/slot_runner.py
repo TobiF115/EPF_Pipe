@@ -8,7 +8,10 @@
 Every slot owns three members (pretrained only, rolling window, adaptive)
 and submits the mean of their point forecasts plus pooled persistence
 residual quantiles (persistence lag = slot horizon). Inputs per slot:
-``pipeline/lstm_custom_loss/slots/spec.py``.
+``pipeline/lstm_custom_loss/slots/spec.py``. The D-1 11:00 and 12:00 slots
+submit a 40/60 ensemble of that LSTM forecast and a fine-tuned Chronos-2
+model, Chronos alone from 00:00 to 06:00 (``pipeline/chronos2/ensemble.py``;
+LSTMs only if Chronos fails).
 
 Several slots in one call run one after the other, each independently (a
 failure does not stop the others; the exit code is 1 if any failed). A slot
@@ -43,6 +46,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
+from pipeline.chronos2 import ensemble as chronos_ensemble
 from pipeline.market_cache import load_or_fetch_frame
 from pipeline.delivery_index import validate_delivery_index
 from pipeline.dwd_history import consolidated_delivery_available, load_consolidated_dwd
@@ -503,6 +507,12 @@ def execute_slot_pipeline(
         prices, target_date, lag=horizon, point_forecast=forecast,
         quantiles=targets.quantile.quantiles,
     )
+    ensemble_info: dict[str, object] = {"used": False, "reason": "not configured for this slot"}
+    if chronos_ensemble.enabled_for(spec.name):
+        forecast, quantile_forecast, ensemble_info = _with_chronos(
+            config, spec, target_date, run_hour, output_dir, stem, forecast, quantile_forecast,
+            forecast_time=now or _now(),
+        )
     point_payload = build_point_payload(forecast, targets.point)
     quantile_payload = build_quantile_payload(quantile_forecast, targets.quantile)
 
@@ -524,6 +534,7 @@ def execute_slot_pipeline(
                 "target_day_weather": target_source,
             },
             "members": member_info,
+            "chronos2_ensemble": ensemble_info,
             "config": cl_config.to_dict(),
             "quantile_method": quantile_metadata,
             "submission_requested": submit,
@@ -557,8 +568,73 @@ def execute_slot_pipeline(
         "weather_run": f"{spec.weather_model} {issue_date} {run_hour} UTC",
         "members": {name: info["state_covers_through"] for name, info in member_info.items()},
         "forecast_mean_eur_per_mwh": float(forecast["y_pred"].mean()),
+        "chronos2_ensemble": ensemble_info.get("used", False),
         "forecast": str(output_dir / f"{stem}.csv"),
         "submissions": submissions,
+    }
+
+
+def _with_chronos(
+    config: OperationalConfig,
+    spec: SlotSpec,
+    target_date: date,
+    run_hour: str,
+    output_dir: Path,
+    stem: str,
+    forecast: pd.DataFrame,
+    quantile_forecast: pd.DataFrame,
+    *,
+    forecast_time: datetime,
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, object]]:
+    """Average the LSTM forecast with Chronos-2; on any Chronos failure keep the LSTMs.
+
+    The LSTM-only forecast is kept next to the ensemble (``*_lstm*.csv``).
+    """
+    base._atomic_frame(output_dir / f"{stem}_lstm.csv", forecast, index=True)
+    base._atomic_frame(output_dir / f"{stem}_lstm_quantiles.csv", quantile_forecast, index=True)
+    model = chronos_ensemble.SLOT_MODELS[spec.name]
+    try:
+        weight = chronos_ensemble.chronos_weight()
+        chronos, info = chronos_ensemble.run_chronos(
+            repo_root=config.repo_root,
+            slot=spec.name,
+            target_date=target_date,
+            forecast_time=forecast_time,
+            price_csv=config.entsoe_price_cache_dir / "prices_da.csv",
+            load_csv=config.entsoe_load_cache_dir / "load_forecast.csv",
+            exaa_csv=config.exaa_price_cache_dir / "prices_exaa.csv" if spec.use_exaa else None,
+            icon_dir=config.icon_cluster_dir(5),
+            era5_dir=base._lstm_era5_weather_root(config) / "c5",
+            runs=tuple(dict.fromkeys([run_hour, *ICON_D2_HISTORY_RUNS])),
+            icon_ready_minutes=ICON_D2_READY_AFTER.total_seconds() / 60,
+            output_csv=output_dir / f"{stem}_chronos2.csv",
+        )
+        only_until = chronos_ensemble.chronos_only_until_hour()
+        weights = chronos_ensemble.mtu_weights(forecast.index, weight, only_until)
+        point, quantiles = chronos_ensemble.combine(forecast, quantile_forecast, chronos, weights)
+    except Exception as exc:  # noqa: BLE001 - the LSTM forecast is still valid
+        print(f"WARNING: Chronos-2 failed, submitting the LSTMs only: {base._exception_summary(exc)}", flush=True)
+        return forecast, quantile_forecast, {"used": False, "model": model.slot, "error": base._exception_summary(exc)}
+    print(
+        f"Chronos-2 {model.slot} ({model.covariates}): mean {chronos['y_pred'].mean():.2f} EUR/MWh in "
+        f"{info.get('total_seconds', float('nan')):.0f} s; Chronos weight {weight:.2f} "
+        f"(1.00 before {only_until:02d}:00) -> mean {point['y_pred'].mean():.2f} EUR/MWh",
+        flush=True,
+    )
+    return point, quantiles, {
+        "used": True,
+        "model": model.slot,
+        "covariates": model.covariates,
+        "weight_chronos2": weight,
+        "weight_lstm": 1 - weight,
+        "chronos2_only_until_hour": only_until,
+        "combination": (
+            "weighted mean of point (LSTM mean, Chronos median) and of each quantile; "
+            "Chronos alone in the delivery hours before chronos2_only_until_hour"
+        ),
+        "lstm_mean_eur_per_mwh": float(forecast["y_pred"].mean()),
+        "chronos2_mean_eur_per_mwh": float(chronos["y_pred"].mean()),
+        "chronos2": info,
     }
 
 
@@ -639,7 +715,7 @@ def _wait_for_weather(config: OperationalConfig, spec: SlotSpec, target_date: da
         time_module.sleep(seconds)
 
 
-EXAA_EXPECTED_BEFORE_DEADLINE = timedelta(minutes=25)  # ENTSO-E: ~11:30-11:40
+EXAA_EXPECTED_BEFORE_DEADLINE = timedelta(minutes=25)  # conservative; ENTSO-E has EXAA at ~11:15
 
 
 def order_slots(config: OperationalConfig, specs: Sequence[SlotSpec], now: datetime) -> list[SlotSpec]:

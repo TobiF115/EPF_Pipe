@@ -58,3 +58,8 @@ Thumbs.db
 /results/operational/mlp/lstm_custom_loss/*/*/checkpoints/
 /results/operational/mlp/lstm_custom_loss/*/forecast_*
 /results/operational/mlp/forecast_*
+
+# Chronos-2 research: per-config forecasts, fine-tuning checkpoints and model
+# copies (reproducible; the operational models are in results/operational/chronos2/)
+/results/chronos2/*/
+/research/chronos2/*.log

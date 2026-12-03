@@ -1,0 +1,21 @@
+# Chronos-2 research environment (Python 3.12; chronos-forecasting 2.x needs >= 3.10).
+# torch from the CPU index:
+#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r research/chronos2/requirements.txt
+# Full environment: requirements-frozen.txt
+torch==2.15.0
+chronos-forecasting==2.3.2
+peft==0.22.0                # LoRA adapters (fine-tuned models)
+transformers==5.25.1
+pandas==3.1.2
+numpy==2.5.5
+pyarrow==26.0.1
+scipy==1.18.1
+psutil==7.2.2
+holidays==0.110
+matplotlib==3.11.2
+# needed to import the project's helpers (lear_model, evaluation_core)
+entsoe-py==1.0.0
+beautifulsoup4==4.15.0
+scikit-learn==1.9.1
+joblib==1.6.0

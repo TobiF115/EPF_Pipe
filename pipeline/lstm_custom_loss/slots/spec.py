@@ -11,8 +11,8 @@ Input                  Availability
 EPEX DE-LU prices D    after the SDAC auction, ~12:45-13:00 on D-1
                        -> at a 12:00 deadline on D-k the latest known
                        delivery day is D-k (lags D-k, D-k-1, D-7)
-EXAA prices D          auction 10:15 on D-1; on ENTSO-E (sequence 2) only
-                       around 11:30-11:40 -> usable only at D-1 12:00
+EXAA prices D          auction 10:15 on D-1; on ENTSO-E (sequence 2) at
+                       ~11:15 -> usable only at D-1 12:00
 ENTSO-E DA load D      legally due by D-1 10:00 (gate closure - 2 h); not
                        published on D-2 -> required from D-1 11:00; not
                        an input at D-1 07:00-10:00 (not reliably published)

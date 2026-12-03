@@ -1,0 +1,28 @@
+{
+  "source_run": "results/chronos2/finetuned_full",
+  "base_model": "amazon/chronos-2",
+  "base_revision": "29ec3766d36d6f73f0696f85560a422f50e8498c",
+  "finetune_mode": "lora",
+  "covariates_set": "full",
+  "covariates": [
+    "load_fc",
+    "wind_c0",
+    "wind_c1",
+    "wind_c2",
+    "wind_c3",
+    "wind_c4",
+    "rad_c0",
+    "rad_c1",
+    "rad_c2",
+    "rad_c3",
+    "rad_c4"
+  ],
+  "context_steps": 2048,
+  "steps": 200,
+  "context": 512,
+  "batch_size": 24,
+  "learning_rate": 0.0001,
+  "train_end": "2026-08-31 21:45",
+  "valid_end": "2026-09-30 21:45",
+  "training_series_start": "2025-01-01 23:00 UTC"
+}
