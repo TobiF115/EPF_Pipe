@@ -2,7 +2,9 @@
 # evaluation, and visualizations. Versions are intentionally not pinned.
 cfgrib
 beautifulsoup4
-eccodes
+# 2.50.0 is the newest release with a Windows wheel for Python 3.9 that bundles
+# the ecCodes DLL (2.50.1 falls back to a pure-Python wheel without it).
+eccodes==2.50.0
 entsoe-py
 geopandas
 holidays
