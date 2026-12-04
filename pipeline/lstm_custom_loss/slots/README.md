@@ -112,19 +112,22 @@ independent: one failure does not stop the others.
 
 These two slots submit an ensemble of their LSTM forecast and a LoRA
 fine-tuned Chronos-2 model (`pipeline/chronos2/`, models in
-`results/operational/chronos2/<slot>/model`): point = 0.4 x LSTM point +
-0.6 x Chronos median, every quantile the same weighted mean of both quantiles
-at that level; in the delivery hours 00:00-06:00 (MTUs 1-24), where the LSTMs
-are weak, Chronos alone. On 8 November days with stored LSTM forecasts
-Chronos-2 alone had MAE 19.0 / 16.6 against 41.4 / 26.6 for the LSTMs
-(11:00 / 12:00). Chronos-2 uses 512 h of 15-minute context with the load forecast and
+`results/operational/chronos2/<slot>/model`): point = (1 - w) x LSTM point +
+w x Chronos median with w = 0.8 at 11:00 and 0.6 at 12:00, every quantile the
+same weighted mean of both quantiles at that level; in the delivery hours
+00:00-06:00 (MTUs 1-24), where the LSTMs are weak, Chronos alone. On 8
+November days with stored LSTM forecasts Chronos-2 alone had MAE 19.0 / 16.6
+against 41.4 / 26.6 for the LSTMs (11:00 / 12:00); on 5 December 15.5 / 17.1
+against 101.5 / 41.0 (without EXAA the LSTMs stayed at the level of the two
+preceding expensive days). Chronos-2 uses 512 h of 15-minute context with the load forecast and
 the ICON-D2 C5 wind/radiation of the slot's weather run; the 12:00 model also
 the EXAA price (fallback without EXAA: the 11:00 model). It runs in its own
 Python environment (~15 s per slot including model load); if it fails,
 the slot submits the LSTMs alone and logs a warning. Outputs next to the
 ensemble: `*_lstm.csv`, `*_lstm_quantiles.csv`, `*_chronos2.csv/.json`; the
 slot JSON records the weights under `chronos2_ensemble`. Switches:
-`CHRONOS2_ENSEMBLE`, `CHRONOS2_WEIGHT` (0.6), `CHRONOS2_ONLY_UNTIL_HOUR` (6),
+`CHRONOS2_ENSEMBLE`, `CHRONOS2_WEIGHT_D1_1100` (0.8, also the 12:00 no-EXAA
+fallback), `CHRONOS2_WEIGHT_D1_1200` (0.6), `CHRONOS2_ONLY_UNTIL_HOUR` (6),
 `CHRONOS2_PYTHON` (see `.env.example`).
 Backtest and fine-tuning: `research/chronos2/README.md`.
 

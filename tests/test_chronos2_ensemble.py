@@ -95,9 +95,22 @@ class EnsembleMathTests(unittest.TestCase):
             ensemble.combine(point, quantiles, chronos, 0.5)
 
     def test_switch_and_slots(self):
-        with patch.dict(os.environ, {"CHRONOS2_WEIGHT": "", "CHRONOS2_ONLY_UNTIL_HOUR": ""}):
+        clean = {"CHRONOS2_WEIGHT": "", "CHRONOS2_WEIGHT_D1_1100": "", "CHRONOS2_WEIGHT_D1_1200": "",
+                 "CHRONOS2_ONLY_UNTIL_HOUR": ""}
+        with patch.dict(os.environ, clean):
+            self.assertEqual(ensemble.chronos_weight("d1_1100"), 0.8)
+            self.assertEqual(ensemble.chronos_weight("d1_1200"), 0.6)
             self.assertEqual(ensemble.chronos_weight(), 0.6)
             self.assertEqual(ensemble.chronos_only_until_hour(), 6)
+        with patch.dict(os.environ, {**clean, "CHRONOS2_WEIGHT": "0.5"}):
+            self.assertEqual(ensemble.chronos_weight("d1_1100"), 0.5)
+            self.assertEqual(ensemble.chronos_weight("d1_1200"), 0.5)
+        with patch.dict(os.environ, {**clean, "CHRONOS2_WEIGHT": "0.5", "CHRONOS2_WEIGHT_D1_1200": "0.7"}):
+            self.assertEqual(ensemble.chronos_weight("d1_1100"), 0.5)
+            self.assertEqual(ensemble.chronos_weight("d1_1200"), 0.7)
+        with patch.dict(os.environ, {**clean, "CHRONOS2_WEIGHT_D1_1100": "1.2"}):
+            with self.assertRaises(ValueError):
+                ensemble.chronos_weight("d1_1100")
         with patch.dict(os.environ, {"CHRONOS2_ENSEMBLE": ""}):
             self.assertTrue(ensemble.enabled_for("d1_1100") and ensemble.enabled_for("d1_1200"))
             self.assertFalse(ensemble.enabled_for("d1_1000") or ensemble.enabled_for("d2_1200"))
@@ -156,7 +169,8 @@ class RealChronosTests(_SlotCase):
                 self.assertTrue(info["used"], info)
                 chronos = pd.read_csv(self.out / "stem_chronos2.csv")
                 self.assertEqual(len(chronos), 96)
-                weights = ensemble.mtu_weights(out_point.index, ensemble.chronos_weight(),
+                self.assertEqual(info["weight_chronos2"], ensemble.chronos_weight(slot))
+                weights = ensemble.mtu_weights(out_point.index, ensemble.chronos_weight(slot),
                                                ensemble.chronos_only_until_hour())
                 expected = (1 - weights) * 150.0 + weights * chronos["y_pred"].to_numpy()
                 self.assertTrue(np.allclose(out_point["y_pred"].to_numpy(), expected))

@@ -9,9 +9,9 @@ Every slot owns three members (pretrained only, rolling window, adaptive)
 and submits the mean of their point forecasts plus pooled persistence
 residual quantiles (persistence lag = slot horizon). Inputs per slot:
 ``pipeline/lstm_custom_loss/slots/spec.py``. The D-1 11:00 and 12:00 slots
-submit a 40/60 ensemble of that LSTM forecast and a fine-tuned Chronos-2
-model, Chronos alone from 00:00 to 06:00 (``pipeline/chronos2/ensemble.py``;
-LSTMs only if Chronos fails).
+submit an ensemble of that LSTM forecast and a fine-tuned Chronos-2 model
+(Chronos weight 0.8 at 11:00, 0.6 at 12:00; Chronos alone from 00:00 to
+06:00; ``pipeline/chronos2/ensemble.py``; LSTMs only if Chronos fails).
 
 Several slots in one call run one after the other, each independently (a
 failure does not stop the others; the exit code is 1 if any failed). A slot
@@ -594,7 +594,7 @@ def _with_chronos(
     base._atomic_frame(output_dir / f"{stem}_lstm_quantiles.csv", quantile_forecast, index=True)
     model = chronos_ensemble.SLOT_MODELS[spec.name]
     try:
-        weight = chronos_ensemble.chronos_weight()
+        weight = chronos_ensemble.chronos_weight(spec.name)
         chronos, info = chronos_ensemble.run_chronos(
             repo_root=config.repo_root,
             slot=spec.name,

@@ -421,8 +421,9 @@ before its deadline (D-2/D-3 use ICON-EU; inputs not yet published at a deadline
 D-1 12:00 uses the models of the former `--lstm-cl-daily` run.
 
 D-1 11:00 and 12:00 submit an ensemble with a LoRA fine-tuned Chronos-2
-model (12:00 with EXAA): 0.4 x LSTM + 0.6 x Chronos-2 for the point and every
-quantile, Chronos-2 alone for the delivery hours 00:00-06:00. Chronos-2 runs
+model (12:00 with EXAA) for the point and every quantile: 0.2 x LSTM +
+0.8 x Chronos-2 at 11:00, 0.4 x LSTM + 0.6 x Chronos-2 at 12:00, Chronos-2
+alone for the delivery hours 00:00-06:00. Chronos-2 runs
 inference only, in its own Python 3.12 environment (`research/chronos2/.venv`);
 if it is missing or fails, the LSTMs are submitted alone. Inputs per slot,
 the ensemble, the Chronos-2 environment and the Windows Task Scheduler setup:

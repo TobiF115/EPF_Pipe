@@ -1,0 +1,35 @@
+{
+  "format": "dwd_consolidated_history",
+  "format_version": 1,
+  "variables": [
+    "u10",
+    "v10",
+    "ASWDIR_S",
+    "ASWDIFD_S"
+  ],
+  "first_delivery_date": "2026-12-07",
+  "last_delivery_date": "2026-12-07",
+  "files": {
+    "u10": {
+      "filename": "u10.parquet",
+      "rows": 48,
+      "size": 8172
+    },
+    "v10": {
+      "filename": "v10.parquet",
+      "rows": 48,
+      "size": 8172
+    },
+    "ASWDIR_S": {
+      "filename": "ASWDIR_S.parquet",
+      "rows": 192,
+      "size": 10339
+    },
+    "ASWDIFD_S": {
+      "filename": "ASWDIFD_S.parquet",
+      "rows": 192,
+      "size": 10315
+    }
+  },
+  "timezone": "Europe/Berlin"
+}
