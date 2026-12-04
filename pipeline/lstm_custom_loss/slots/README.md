@@ -70,6 +70,17 @@ daily update (none / last 7 days / validated single day).
 | `d1_1100` | D-1, D-2, D-7; mean D-7..D-1 | – | day-ahead | ICON-D2 06Z / 06Z |
 | `d1_1200` | D-1, D-2, D-7; mean D-7..D-1 | yes | day-ahead | ICON-D2 09Z / 06Z |
 
+Since 4 December 2026 DWD serves both models only below
+`opendata.dwd.de/weather/nwp/v1/m/<model>/p/<PARAM>/r/<run>/s/<step>.grib2`
+on the native icosahedral grid (the old `icon-d2/grib` tree with the
+regular lat-lon product is switched off). `pipeline/operational/dwd_v1.py`
+downloads only the steps of the delivery day and gives every point of the
+0.02 deg clustering the value of its nearest grid cell (cell centres from
+`CLAT`/`CLON`, cached in `DWD_OPERATIONAL_RAW_ROOT/v1_grids`); the cluster
+histories keep their format. On 5 December ICON-EU and ICON-D2 cluster means
+agreed with correlations 0.96-0.996. Runs are complete about 1 h 05 min
+(ICON-D2) and 3 h 10 min (ICON-EU) after the run start.
+
 Weather features: C=5 clusters, hourly wind speed at 10 m (24 values) and
 quarter-hourly direct and diffuse radiation (96 each) per cluster. Calendar:
 weekday dummies, holiday, 15-minute-market flag.

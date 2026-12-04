@@ -17,6 +17,7 @@ from pipeline.dwd_history import (
     migrate_daily_outputs,
 )
 from pipeline.operational.config import OperationalConfig, WEATHER_CLUSTERS
+from pipeline.operational import dwd_v1
 from pipeline.operational.dwd import cleanup_raw_run, download_run
 from pipeline.operational.locking import interprocess_lock
 
@@ -162,13 +163,24 @@ def _prepare_target_dwd_unlocked(
     )
     issue_date = target_date - timedelta(days=1)
     if force_download or not _target_ready(config, target_date, selected_clusters):
-        download_run(config, issue_date, force=force_download)
-        _aggregate_target(
-            config,
-            issue_date=issue_date,
-            target_date=target_date,
-            clusters=selected_clusters,
-        )
+        if config.download_dwd:
+            # DWD open data moved to weather/nwp/v1 (icosahedral grid only).
+            dwd_v1.prepare_icon_d2(
+                config,
+                issue_date=issue_date,
+                run_hour=config.dwd_operational_run_hour,
+                target_date=target_date,
+                clusters=selected_clusters,
+            )
+        else:
+            # Local regular-grid raw runs (archives, backtests).
+            download_run(config, issue_date, force=force_download)
+            _aggregate_target(
+                config,
+                issue_date=issue_date,
+                target_date=target_date,
+                clusters=selected_clusters,
+            )
     if not _target_ready(config, target_date, selected_clusters):
         raise RuntimeError(
             f"DWD histories failed final validation for delivery {target_date}."

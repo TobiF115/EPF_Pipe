@@ -6,9 +6,11 @@ covered by ICON-EU (00/06/12/18 UTC runs, +120 h; hourly output to +78 h,
 pipeline and is reduced to the same consolidated history format, so the
 existing weather features (``build_dwd_features``) apply unchanged:
 
-* grid: regular lat-lon 0.0625 deg. Each ICON-EU point is mapped to the
-  nearest point of the 0.02 deg ICON-D2 clustering (``data/clustering``) and
-  inherits its cluster; points outside the clustered area are ignored.
+* grid: DWD open data ``weather/nwp/v1`` (since December 2026) carries
+  ICON-EU only on its native icosahedral grid (~6.5 km). Every point of the
+  0.02 deg ICON-D2 clustering (``data/clustering``) takes the value of its
+  nearest ICON-EU cell (``dwd_v1``); a cluster mean is the mean over its
+  points.
 * wind (``U_10M``/``V_10M``, instantaneous): linear interpolation in time to
   the hourly stamps of the delivery day (only needed beyond +78 h).
 * radiation (``ASWDIR_S``/``ASWDIFD_S``, mean since the run start): converted
@@ -24,42 +26,28 @@ keys rows by (delivery day, run hour) without the issue day.
 
 from __future__ import annotations
 
-import bz2
 import os
 import shutil
-import tempfile
 from datetime import date, datetime, time, timedelta, timezone as dt_timezone
 from pathlib import Path
 from typing import Sequence
-from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
-import requests
 
-from pipeline.dwd_icon_downloader import download_file
 from pipeline.dwd_history import (
     METADATA_COLUMNS,
     consolidated_delivery_available,
     update_history,
     validate_delivery_tables,
 )
+from pipeline.operational import dwd_v1
 from pipeline.operational.config import OperationalConfig
-from pipeline.operational.dwd import _Links, verify_bz2_grib
 
-ICON_EU_URL = "https://opendata.dwd.de/weather/nwp/icon-eu/grib"
-# history field -> (directory, file token)
-ICON_EU_FIELDS = {
-    "u10": ("u_10m", "U_10M"),
-    "v10": ("v_10m", "V_10M"),
-    "ASWDIR_S": ("aswdir_s", "ASWDIR_S"),
-    "ASWDIFD_S": ("aswdifd_s", "ASWDIFD_S"),
-}
+# history fields (v1 parameter names in dwd_v1.FIELDS)
+ICON_EU_FIELDS = ("u10", "v10", "ASWDIR_S", "ASWDIFD_S")
 ICON_EU_LEADS = (*range(0, 79), *range(81, 121, 3))
-CLUSTER_GRID_STEP = 0.02
-# Bounding box of the ICON-D2 clustering (Germany plus buffer).
-_BBOX = {"lat": (46.5, 55.7), "lon": (5.0, 16.0)}
 
 
 # ====================================================================
@@ -100,37 +88,26 @@ def needed_leads(issue_date: date, run_hour: str, target_date: date, tz: str) ->
 
 
 # ====================================================================
-# Download
+# Download (DWD open data v1: icosahedral grid, one file per step)
 # ====================================================================
-def _base_url() -> str:
-    return os.getenv("ICON_EU_OPEN_DATA_URL", ICON_EU_URL).rstrip("/")
-
-
-def _filename(issue_date: date, run_hour: str, lead: int, token: str) -> str:
-    return (
-        f"icon-eu_europe_regular-lat-lon_single-level_"
-        f"{issue_date:%Y%m%d}{run_hour}_{lead:03d}_{token}.grib2.bz2"
-    )
+ICON_EU = "icon-eu"
+ICON_EU_MAX_KM = 7.0  # cells are ~6.5 km apart
 
 
 def raw_dir(config: OperationalConfig, issue_date: date, run_hour: str) -> Path:
     return config.dwd_raw_archive / "icon-eu" / f"{issue_date:%Y%m%d}{run_hour}"
 
 
+def _needed_steps(leads: Sequence[int]) -> dict[str, list[int]]:
+    minutes = [int(lead) * 60 for lead in leads]
+    return {field: minutes for field in ICON_EU_FIELDS}
+
+
 def remote_run_complete(
     config: OperationalConfig, issue_date: date, run_hour: str, leads: Sequence[int]
 ) -> bool:
     """True if all needed files of the run are listed on the DWD server."""
-    for directory, token in ICON_EU_FIELDS.values():
-        url = f"{_base_url()}/{run_hour}/{directory}/"
-        response = requests.get(url, timeout=config.dwd_request_timeout_seconds)
-        response.raise_for_status()
-        parser = _Links()
-        parser.feed(response.text)
-        names = {href.rsplit("/", 1)[-1] for href in parser.values}
-        if any(_filename(issue_date, run_hour, lead, token) not in names for lead in leads):
-            return False
-    return True
+    return not dwd_v1.missing_steps(config, ICON_EU, issue_date, run_hour, _needed_steps(leads))
 
 
 def download_icon_eu(
@@ -138,33 +115,12 @@ def download_icon_eu(
     issue_date: date,
     run_hour: str,
     leads: Sequence[int],
-) -> Path:
-    """Download (and verify) the needed lead files of one ICON-EU run."""
-    root = raw_dir(config, issue_date, run_hour)
-    for directory, token in ICON_EU_FIELDS.values():
-        for lead in leads:
-            name = _filename(issue_date, run_hour, lead, token)
-            destination = root / directory / name
-            url = urljoin(f"{_base_url()}/{run_hour}/{directory}/", name)
-            last_error: Exception | None = None
-            for _ in range(max(1, config.dwd_download_attempts)):
-                try:
-                    destination.parent.mkdir(parents=True, exist_ok=True)
-                    download_file(
-                        url,
-                        destination,
-                        request_timeout=(15, config.dwd_request_timeout_seconds),
-                        max_attempts=1,
-                    )
-                    verify_bz2_grib(destination)
-                    last_error = None
-                    break
-                except Exception as exc:  # noqa: BLE001 - retried, then re-raised
-                    last_error = exc
-                    destination.unlink(missing_ok=True)
-            if last_error is not None:
-                raise RuntimeError(f"ICON-EU download failed for {url}: {last_error}") from last_error
-    return root
+) -> dict[str, dict[int, Path]]:
+    """Download (and verify) the needed step files of one ICON-EU run."""
+    return dwd_v1.download_steps(
+        config, ICON_EU, issue_date, run_hour, _needed_steps(leads),
+        raw_dir(config, issue_date, run_hour),
+    )
 
 
 # ====================================================================
@@ -178,47 +134,6 @@ def _cluster_lookup(cluster_file: Path) -> tuple[pd.Series, np.ndarray]:
     lookup = lookup[~lookup.index.duplicated()]
     centroids = table.groupby("cluster_id")[["lat", "lon"]].mean().sort_index().to_numpy()
     return lookup, centroids
-
-
-def _assignment(lat: np.ndarray, lon: np.ndarray, lookup: pd.Series) -> np.ndarray:
-    """Cluster id (or -1) for every point of the cropped ICON-EU grid."""
-    lon_grid, lat_grid = np.meshgrid(lon, lat)
-    snap = lambda v: np.round(np.round(v / CLUSTER_GRID_STEP) * CLUSTER_GRID_STEP, 2)  # noqa: E731
-    keys = pd.MultiIndex.from_arrays([snap(lon_grid.ravel()), snap(lat_grid.ravel())])
-    return lookup.reindex(keys).fillna(-1).to_numpy(dtype=int).reshape(lat_grid.shape)
-
-
-def _read_field(path: Path, tmpdir: Path):
-    import xarray as xr  # local import: only the weather pipeline needs cfgrib
-
-    grib = tmpdir / path.name.removesuffix(".bz2")
-    with bz2.open(path, "rb") as source, grib.open("wb") as target:
-        shutil.copyfileobj(source, target)
-    try:
-        with xr.open_dataset(grib, engine="cfgrib", backend_kwargs={"indexpath": ""}) as ds:
-            name = list(ds.data_vars)[0]
-            field = ds[name]
-            lat = ds["latitude"].to_numpy()
-            lon = ds["longitude"].to_numpy()
-            lat_sel = (lat >= _BBOX["lat"][0]) & (lat <= _BBOX["lat"][1])
-            lon_sel = (lon >= _BBOX["lon"][0]) & (lon <= _BBOX["lon"][1])
-            values = np.asarray(field.to_numpy(), dtype=float)[np.ix_(lat_sel, lon_sel)]
-            valid = pd.Timestamp(np.atleast_1d(ds["valid_time"].to_numpy())[0]).tz_localize("UTC")
-            step_type = str(field.attrs.get("GRIB_stepType", "")).lower()
-        return lat[lat_sel], lon[lon_sel], values, valid, step_type
-    finally:
-        grib.unlink(missing_ok=True)
-
-
-def _cluster_means(values: np.ndarray, assignment: np.ndarray, n_clusters: int) -> np.ndarray:
-    flat_values = values.ravel()
-    flat_ids = assignment.ravel()
-    means = np.full(n_clusters, np.nan)
-    for cluster in range(n_clusters):
-        selected = flat_values[flat_ids == cluster]
-        if selected.size:
-            means[cluster] = np.nanmean(selected)
-    return means
 
 
 def cos_zenith(times_utc: pd.DatetimeIndex, lat_deg: float, lon_deg: float) -> np.ndarray:
@@ -270,56 +185,50 @@ def _quarter_hour_flux(
 
 
 def aggregate_icon_eu(
-    run_dir: Path,
+    config: OperationalConfig,
+    paths: dict[str, dict[int, Path]],
     issue_date: date,
     run_hour: str,
     target_date: date,
-    leads: Sequence[int],
-    cluster_file: Path,
+    clusters: int,
     tz: str,
 ) -> dict[str, pd.DataFrame]:
     """History tables (all four fields) of one delivery day from one run."""
-    lookup, centroids = _cluster_lookup(cluster_file)
+    cluster_file = config.repo_root / "data" / "clustering" / f"icon_d2_clustering_c{clusters}.parquet"
+    _, centroids = _cluster_lookup(cluster_file)
     n_clusters = len(centroids)
     run_start = pd.Timestamp(_run_start(issue_date, run_hour))
     start, end = _delivery_bounds(target_date, tz)
     hourly = pd.date_range(start, end, freq="1h", inclusive="left")
     quarter = pd.date_range(start, end, freq="15min", inclusive="left")
-    assignment = None
     tables: dict[str, pd.DataFrame] = {}
-    with tempfile.TemporaryDirectory(prefix="icon_eu_") as tmp:
-        for field, (directory, token) in ICON_EU_FIELDS.items():
-            stamps, series = [], []
-            for lead in leads:
-                path = run_dir / directory / _filename(issue_date, run_hour, lead, token)
-                lat, lon, values, valid, step_type = _read_field(path, Path(tmp))
-                if assignment is None:
-                    assignment = _assignment(lat, lon, lookup)
-                    missing = sorted(set(range(n_clusters)) - set(np.unique(assignment)))
-                    if missing:
-                        raise ValueError(f"ICON-EU grid covers no point of clusters {missing}.")
-                stamps.append(valid)
-                series.append(_cluster_means(values, assignment, n_clusters))
-            valid_times = pd.DatetimeIndex(stamps)
-            data = np.vstack(series)
-            if field in ("u10", "v10"):
-                x = valid_times.asi8.astype(float)
-                grid = hourly.asi8.astype(float)
-                values = np.column_stack([np.interp(grid, x, data[:, c]) for c in range(n_clusters)])
-                frame = pd.DataFrame(values, index=hourly, columns=[f"cluster_{c}" for c in range(n_clusters)])
-            else:
-                if step_type and not any(token_ in step_type for token_ in ("avg", "acc", "mean")):
-                    raise ValueError(f"Unexpected ICON-EU stepType {step_type!r} for {field}.")
-                frame = _quarter_hour_flux(valid_times, data, run_start, centroids).reindex(quarter)
-            if not np.isfinite(frame.to_numpy(dtype=float)).all():
-                raise ValueError(f"ICON-EU {field} incomplete for delivery {target_date}.")
-            frame.insert(0, "timestamp", frame.index)
-            frame.insert(0, "run_hour", str(run_hour).zfill(2))
-            frame.insert(0, "issue_date", issue_date.isoformat())
-            frame.insert(0, "delivery_date", target_date.isoformat())
-            tables[field] = frame.reset_index(drop=True).loc[
-                :, [*METADATA_COLUMNS, *[f"cluster_{c}" for c in range(n_clusters)]]
-            ]
+    for field in ICON_EU_FIELDS:
+        by_count, step_type = dwd_v1.cluster_series(
+            config, ICON_EU, issue_date, run_hour, paths[field], (clusters,), ICON_EU_MAX_KM
+        )
+        series = by_count[clusters]
+        valid_times = series.index
+        data = series.to_numpy(dtype=float)
+        if data.shape[1] != n_clusters:
+            raise ValueError(f"ICON-EU {field}: {data.shape[1]} clusters, expected {n_clusters}.")
+        if field in ("u10", "v10"):
+            x = valid_times.asi8.astype(float)
+            grid = hourly.asi8.astype(float)
+            values = np.column_stack([np.interp(grid, x, data[:, c]) for c in range(n_clusters)])
+            frame = pd.DataFrame(values, index=hourly, columns=[f"cluster_{c}" for c in range(n_clusters)])
+        else:
+            if step_type and not any(token_ in step_type for token_ in ("avg", "acc", "mean")):
+                raise ValueError(f"Unexpected ICON-EU stepType {step_type!r} for {field}.")
+            frame = _quarter_hour_flux(valid_times, data, run_start, centroids).reindex(quarter)
+        if not np.isfinite(frame.to_numpy(dtype=float)).all():
+            raise ValueError(f"ICON-EU {field} incomplete for delivery {target_date}.")
+        frame.insert(0, "timestamp", frame.index)
+        frame.insert(0, "run_hour", str(run_hour).zfill(2))
+        frame.insert(0, "issue_date", issue_date.isoformat())
+        frame.insert(0, "delivery_date", target_date.isoformat())
+        tables[field] = frame.reset_index(drop=True).loc[
+            :, [*METADATA_COLUMNS, *[f"cluster_{c}" for c in range(n_clusters)]]
+        ]
     validate_delivery_tables(tables, delivery_date=target_date, run_hour=run_hour, timezone=tz)
     return tables
 
@@ -356,12 +265,11 @@ def prepare_target_icon_eu(
     ]
     leads = needed_leads(issue_date, run_hour, target_date, config.timezone)
     if pending:
-        run_dir = download_icon_eu(config, issue_date, run_hour, leads)
+        paths = download_icon_eu(config, issue_date, run_hour, leads)
+        run_dir = raw_dir(config, issue_date, run_hour)
         for cluster in pending:
             tables = aggregate_icon_eu(
-                run_dir, issue_date, run_hour, target_date, leads,
-                config.repo_root / "data" / "clustering" / f"icon_d2_clustering_c{cluster}.parquet",
-                config.timezone,
+                config, paths, issue_date, run_hour, target_date, cluster, config.timezone,
             )
             update_history(
                 icon_eu_cluster_dir(config, horizon_days, cluster), tables, timezone=config.timezone

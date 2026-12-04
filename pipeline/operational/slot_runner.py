@@ -69,7 +69,7 @@ from pipeline.lstm_custom_loss.slots.spec import (
 from pipeline.operational import icon_eu
 from pipeline.operational import runner as base
 from pipeline.operational.config import OperationalConfig, load_operational_config
-from pipeline.operational.dwd import DWD_MODEL_VARIABLES, _remote_files
+from pipeline.operational import dwd_v1
 from pipeline.operational.energy_arena import (
     ArenaTargets,
     atomic_write_json,
@@ -111,12 +111,12 @@ def _now() -> datetime:
 # ====================================================================
 # Weather: preparation of the newest run and per-day source selection
 # ====================================================================
-def _icon_d2_remote_complete(config: OperationalConfig, issue_date: date, run_hour: str) -> bool:
+def _icon_d2_remote_complete(
+    config: OperationalConfig, issue_date: date, run_hour: str, target_date: date
+) -> bool:
     try:
-        for variable in DWD_MODEL_VARIABLES:
-            _remote_files(config, issue_date, run_hour, variable)
-        return True
-    except Exception as exc:  # noqa: BLE001 - incomplete listing or network error
+        return dwd_v1.icon_d2_remote_complete(config, issue_date, run_hour, target_date)
+    except Exception as exc:  # noqa: BLE001 - listing or network error
         print(f"ICON-D2 {issue_date} {run_hour} UTC not usable yet: {base._exception_summary(exc)}", flush=True)
         return False
 
@@ -154,7 +154,7 @@ def prepare_slot_weather(
                     run_hour=run_hour, timezone=config.timezone,
                 )
                 if force_download or not ready:
-                    if not _icon_d2_remote_complete(config, issue_date, run_hour):
+                    if not _icon_d2_remote_complete(config, issue_date, run_hour, target_date):
                         continue
                     prepare_target_dwd(
                         replace(config, dwd_operational_run_hour=run_hour),
