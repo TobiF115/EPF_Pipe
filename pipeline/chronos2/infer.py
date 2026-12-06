@@ -11,8 +11,15 @@ value fed to the model must have been published at ``--forecast-time`` (the
 time of the run, or the deadline when a past day is recomputed): prices of
 day X at X-1 12:45, the load forecast at X-1 10:00, EXAA at X-1 11:15, ICON
 runs ``--icon-ready-minutes`` after their start, ERA5 (context only) six days
-after real time. Writes ``--output`` (``delivery_date, mtu, y_pred, q0.010 ...
-q0.990``, 96 local MTUs) and the same path with ``.json`` (run metadata).
+after real time. Weekday and holiday dummies (``weather_calendar``) follow
+from the calendar. Writes ``--output`` (``delivery_date, mtu, y_pred, q0.010
+... q0.990``, 96 local MTUs) and the same path with ``.json`` (run metadata).
+
+``--horizon-days h`` (D-2/D-3 slots): prices are known through D-h, so the
+model forecasts the h days D-h+1 .. D and only D is written. The weather of
+those days comes from the ICON-D2 store (``--icon-dir``) where a run was
+published in time, otherwise from the ICON-EU stores (``--icon-eu-dir``,
+complete ``--icon-eu-ready-minutes`` after the run start).
 """
 
 from __future__ import annotations
@@ -31,7 +38,15 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from pipeline.chronos2.data import WEATHER, combine_weather, read_market, weather_block  # noqa: E402
+from pipeline.chronos2.data import (  # noqa: E402
+    CALENDAR,
+    WEATHER,
+    calendar_covariates,
+    combine_weather,
+    prefer,
+    read_market,
+    weather_block,
+)
 from pipeline.delivery_index import make_delivery_index  # noqa: E402
 from pipeline.lear.lear_model import build_daily_mtu_matrix  # noqa: E402
 
@@ -41,6 +56,8 @@ QUANTILE_LEVELS = [0.01, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5,
 COVARIATE_SETS = {
     "full": ("load_fc", *WEATHER),
     "exaa": ("load_fc", *WEATHER, "exaa"),
+    # D-1 07:00/09:00, D-2/D-3 12:00: no load forecast is published before these deadlines
+    "weather_calendar": (*WEATHER, *CALENDAR),
 }
 # Value of delivery day X is public at X + offset, clock (Europe/Berlin).
 PRICE_PUBLISHED = (timedelta(days=-1), (12, 45))
@@ -68,31 +85,52 @@ def build_inputs(args: argparse.Namespace) -> tuple[dict, pd.DatetimeIndex, dict
     if forecast_time.tzinfo is None:
         raise ValueError("--forecast-time needs a UTC offset.")
     covariates = COVARIATE_SETS[args.covariates]
-    start, end = delivery_bounds(args.target_date)
+    horizon = args.horizon_days
+    if horizon < 1:
+        raise ValueError("--horizon-days must be at least 1.")
+    start, _ = delivery_bounds(args.target_date - timedelta(days=horizon - 1))
+    _, end = delivery_bounds(args.target_date)
     first = start - pd.Timedelta(minutes=15 * args.context_steps)
     grid = pd.date_range(first, end, freq="15min", inclusive="left", name="timestamp")
     context_index, future_index = grid[grid < start], grid[grid >= start]
 
     frame = pd.DataFrame(index=grid)
     frame["price"] = read_market(args.price_csv, "price_da").reindex(grid)
-    frame["load_fc"] = read_market(args.load_csv, "load_fc").reindex(grid)
+    if "load_fc" in covariates:
+        if args.load_csv is None:
+            raise ValueError("--load-csv is required for these covariates.")
+        frame["load_fc"] = read_market(args.load_csv, "load_fc").reindex(grid)
     if "exaa" in covariates:
         frame["exaa"] = read_market(args.exaa_csv, "price_exaa").reindex(grid)
-    icon = weather_block(args.icon_dir, args.runs)
+    if any(c in CALENDAR for c in covariates):
+        frame = frame.join(calendar_covariates(grid))
+    # Only runs published at the forecast time; per delivery day the first of
+    # --runs among them (ICON-D2), then the ICON-EU stores in the given order.
+    icon = weather_block(
+        args.icon_dir, args.runs, published_by=forecast_time,
+        ready_after=pd.Timedelta(minutes=args.icon_ready_minutes),
+    )
+    for directory in args.icon_eu_dir or ():
+        if (Path(directory) / "u10.parquet").is_file():
+            icon = prefer(icon, weather_block(
+                directory, args.icon_eu_runs, published_by=forecast_time,
+                ready_after=pd.Timedelta(minutes=args.icon_eu_ready_minutes),
+            ))
     era5 = weather_block(args.era5_dir) if args.era5_dir and (Path(args.era5_dir) / "u10.parquet").is_file() else None
     weather = combine_weather(icon, era5, grid)
     frame = frame.join(weather)
     context, future = frame.loc[context_index], frame.loc[future_index]
 
-    # Completeness: the target day must be fully known, the context may have
+    # Completeness: the forecast days must be fully known, the context may have
     # gaps (Chronos-2 masks missing values) but must end with a known price.
+    days = f"{args.target_date}" if horizon == 1 else f"{future_index[0].tz_convert(TZ).date()} .. {args.target_date}"
     for column in covariates:
         if future[column].isna().any():
-            raise ValueError(f"{column} incomplete for {args.target_date}.")
+            raise ValueError(f"{column} incomplete for {days}.")
     if future["weather_era5"].max() > 0 or future["weather_issue"].isna().any():
-        raise ValueError(f"No ICON forecast for {args.target_date}.")
+        raise ValueError(f"No ICON forecast for {days}.")
     if context["price"].iloc[-96:].isna().any():
-        raise ValueError("Prices of the day before the target day are incomplete.")
+        raise ValueError("Prices of the last day before the forecast days are incomplete.")
 
     # Leakage checks: everything was published at the forecast time.
     known = context["price"].notna()
@@ -101,9 +139,7 @@ def build_inputs(args: argparse.Namespace) -> tuple[dict, pd.DatetimeIndex, dict
         if column in covariates:
             used = frame.index[frame[column].notna()]
             assert published_at(used, rule).max() <= forecast_time, f"{column} after forecast time"
-    issues = frame["weather_issue"].dropna()
-    ready = pd.Timedelta(minutes=args.icon_ready_minutes)
-    assert (issues + ready).max() <= forecast_time, "ICON run after forecast time"
+    assert frame["weather_ready"].dropna().max() <= forecast_time, "ICON run after forecast time"
     era5_rows = context_index[context["weather_era5"] > 0]
     if len(era5_rows):
         assert era5_rows.max() + ERA5_LATENCY <= forecast_time, "ERA5 value too recent"
@@ -113,11 +149,16 @@ def build_inputs(args: argparse.Namespace) -> tuple[dict, pd.DatetimeIndex, dict
         "past_covariates": {c: context[c].to_numpy(np.float32) for c in covariates},
         "future_covariates": {c: future[c].to_numpy(np.float32) for c in covariates},
     }
-    target_issue = future["weather_issue"].iloc[0]
+    target_issue = future["weather_issue"].iloc[-1]
     info = {
         "forecast_time": forecast_time.isoformat(),
         "context_start_utc": first.isoformat(),
+        "horizon_days": horizon,
         "target_weather_run_utc": target_issue.isoformat(),
+        "forecast_day_weather_runs_utc": {
+            str(day.date()): pd.Timestamp(issue).isoformat()
+            for day, issue in future["weather_issue"].groupby(future_index.tz_convert(TZ).normalize()).first().items()
+        },
         "context_missing_share": {
             c: round(float(context[c].isna().mean()), 4) for c in ("price", *covariates)
         },
@@ -150,13 +191,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--target-date", type=date.fromisoformat, required=True)
     parser.add_argument("--forecast-time", required=True, help="ISO time with offset")
     parser.add_argument("--price-csv", type=Path, required=True)
-    parser.add_argument("--load-csv", type=Path, required=True)
+    parser.add_argument("--load-csv", type=Path, help="required for the full and exaa covariates")
     parser.add_argument("--exaa-csv", type=Path)
     parser.add_argument("--icon-dir", type=Path, required=True)
     parser.add_argument("--era5-dir", type=Path)
     parser.add_argument("--runs", nargs="+", default=["06", "09", "03", "00"],
                         help="ICON run preference per delivery day")
     parser.add_argument("--icon-ready-minutes", type=float, default=85)
+    parser.add_argument("--icon-eu-dir", type=Path, nargs="*",
+                        help="ICON-EU stores for forecast days without a published ICON-D2 run")
+    parser.add_argument("--icon-eu-runs", nargs="+", default=["06", "00", "12", "18"])
+    parser.add_argument("--icon-eu-ready-minutes", type=float, default=205)
+    parser.add_argument("--horizon-days", type=int, default=1,
+                        help="days from the last known prices to the target day (D-2: 2)")
     parser.add_argument("--context-steps", type=int, default=2048)
     parser.add_argument("--output", type=Path, required=True)
     return parser
@@ -195,6 +242,7 @@ def main(argv=None) -> int:
     frame.to_csv(args.output)
     info.update({
         "model_dir": str(args.model_dir),
+        "covariates_set": args.covariates,
         "covariates": list(COVARIATE_SETS[args.covariates]),
         "context_steps": args.context_steps,
         "target_date": args.target_date.isoformat(),

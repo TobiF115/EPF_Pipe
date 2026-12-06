@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Custom-loss LSTM forecasts for all submission slots (D-3 12:00 ... D-1 12:00).
+"""Forecasts for all submission slots (D-3 12:00 ... D-1 12:00).
+
+Custom-loss LSTMs in every slot; Chronos-2 alone at D-3/D-2 12:00 and D-1
+07:00/09:00, LSTM + Chronos-2 ensemble at D-1 11:00/12:00 (LSTMs as fallback).
 
 Examples::
 

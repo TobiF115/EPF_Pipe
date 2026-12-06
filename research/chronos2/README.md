@@ -3,7 +3,9 @@
 Probabilistic forecasts with [Chronos-2](https://github.com/amazon-science/chronos-forecasting):
 backtests, ablations and LoRA fine-tuning. The fine-tuned `finetuned_full`
 (D-1 11:00) and `finetuned_exaa` (D-1 12:00) models run operationally in a
-LSTM/Chronos ensemble (Chronos weight 0.8 at 11:00, 0.6 at 12:00; alone 00-06 h): `pipeline/chronos2/`, models in
+LSTM/Chronos ensemble (Chronos weight 0.8 at 11:00, 0.6 at 12:00; alone 00-06 h);
+`finetuned_cal_h1` (D-1 07:00 and 09:00), `finetuned_cal_h2` (D-2 12:00) and
+`finetuned_cal_h3` (D-3 12:00) run alone: `pipeline/chronos2/`, models in
 `results/operational/chronos2/`, see `pipeline/lstm_custom_loss/slots/README.md`.
 The operational inference (`python -m pipeline.chronos2.infer`) reproduces the
 backtest forecasts of these two configs exactly.
@@ -38,6 +40,14 @@ $py = ".\research\chronos2\.venv\Scripts\python.exe"
 & $py research\chronos2\finetune.py --covariates full --learning-rate 1e-4 --steps 200 `
       --context 512 --batch-size 24 --output results\chronos2\finetuned_full   # ~45 min on 4 CPU cores
 & $py research\chronos2\forecast.py --config finetuned_full --start 2026-10-01 --end 2026-11-24
+# Chronos-only slots: weather + weekday/holiday dummies, no load; h = days from the last known prices
+foreach ($h in 1, 2, 3) {
+  & $py research\chronos2\finetune.py --covariates weather_calendar --horizon-days $h --learning-rate 1e-4 `
+        --steps 200 --context 512 --output results\chronos2\finetuned_cal_h$h   # batch = 2 x 19 variates
+}
+& $py research\chronos2\forecast.py --config weather_512h weather_cal_512h `
+      finetuned_cal_h1 finetuned_cal_h2 finetuned_cal_h3 `
+      --start 2026-10-01 --end 2026-11-24
 & $py research\chronos2\postprocess.py --ensemble context_512h finetuned_full --biascorr main `
       --widen finetuned_full                          # ensembles, bias correction, interval recalibration
 & $py research\chronos2\evaluate.py                  # every finished run; --lstm SLOT=DIR adds LSTM forecasts
@@ -57,6 +67,7 @@ and `results/chronos2/metrics.csv|.tex`, `metrics_by_month.csv`,
 | ICON-D2 10 m wind speed, 5 clusters | known future covariate | `data/icon/c5/u10, v10` (06 UTC run of D-1) |
 | ICON-D2 direct + diffuse radiation, 5 clusters | known future covariate | `data/icon/c5/ASWDIR_S, ASWDIFD_S` |
 | hour (sin/cos), weekend, holiday | known future covariate | ablation `calendar` only |
+| weekday dummies (7), German public holiday | known future covariate | `finetuned_cal_h*` (`pipeline/chronos2/data.py`) |
 | EXAA DE day-ahead price | known future covariate | `data/market/exaa/prices_exaa.csv` (`exaa` configs only) |
 | ERA5 wind/radiation, 5 clusters | past covariate (history only) | `data/era5_icon/c5`, rows without an ICON-D2 run |
 
@@ -105,6 +116,9 @@ skipped, so an interrupted run resumes.
 | `finetuned_full` | LoRA, lr 1e-4 | 512 h | as `main` |
 | `exaa_512h` | chronos-2 | 512 h | as `main` + EXAA price |
 | `finetuned_exaa` | LoRA like `finetuned_full` | 512 h | as `main` + EXAA price |
+| `weather_512h` / `weather_cal_512h` | chronos-2 | 512 h | wind (5), radiation (5) / + weekday (7), holiday; no load |
+| `finetuned_cal_h1` | LoRA like `finetuned_full` | 512 h | wind (5), radiation (5), weekday (7), holiday; no load |
+| `finetuned_cal_h2` / `_h3` | LoRA like `finetuned_full`, 192 / 288 steps | 512 h | as `finetuned_cal_h1`; made on D-2 / D-3 12:00 |
 
 Wind power proxy: 10 m speed scaled to ~100 m (power law 1/7), cubic between
 cut-in 3 m/s and rated 12 m/s. 4096 h (16384 steps) exceeds the model's
@@ -154,12 +168,23 @@ pretraining.
 | EXAA price as point forecast | 14.47 | 16.39 | -- | -- | -- | -- |
 | `exaa_512h` | 14.71 | 16.80 | 5.13 | 0.75 | 0.86 | 3.9 |
 | **`finetuned_exaa`** | **14.14** | **16.05** | **4.94** | 0.67 | 0.80 | 6.4 |
+| *slots D-1 07:00/09:00 (no load), D-2/D-3 12:00* | | | | | | |
+| `weather_512h` | 25.36 | 29.44 | 8.98 | 0.77 | 0.87 | 8.0 |
+| `weather_cal_512h` | 24.64 | 28.72 | 8.63 | 0.76 | 0.87 | 9.7 |
+| **`finetuned_cal_h1`** (D-1) | **23.56** | **27.00** | **8.27** | 0.75 | 0.86 | 7.5 |
+| `finetuned_cal_h2` (D-2 12:00, 52 days) | 29.01 | 34.93 | 10.19 | 0.72 | 0.85 | 10.3 |
+| `finetuned_cal_h3` (D-3 12:00, 51 days) | 33.07 | 39.93 | 11.61 | 0.69 | 0.84 | 9.1 |
 
 EUR/MWh; CRPS approx. = mean pinball loss over the 21 quantiles. Runtimes on
 the laptop above; `calendar` ran in parallel with other jobs, its runtime is
 not comparable. Fine-tuning itself took 26 min (`finetuned`), 45 min
-(`finetuned_full`) and 29 min (`finetuned_exaa`) at a peak RSS of 1.7 GiB;
-inference loads the saved model (~30 s) and needs ~5 s per delivery day.
+(`finetuned_full`) and 29 min (`finetuned_exaa`) at a peak RSS of 1.7 GiB,
+31 / 53 / 49 min for `finetuned_cal_h1` / `_h2` / `_h3` (2.4-2.6 GiB, partly
+in parallel with backtests); inference loads the saved model (~30 s) and
+needs ~5 s per delivery day. `finetuned_cal_h2` / `_h3` miss the days whose
+ICON-D2 proxy run is missing; their weather of the later forecast days is
+the ICON-D2 run of the day before (operationally ICON-EU, a little worse),
+so their scores are slightly optimistic.
 
 Findings:
 
@@ -182,3 +207,8 @@ Findings:
   point forecast (MAE 14.47). Zero-shot Chronos-2 does not beat it (14.71);
   fine-tuned it is 2 % better (14.14) and adds the quantiles. The fine-tuned
   intervals are again too narrow (PICP 80 0.67).
+* Without the load forecast (D-1 07:00/09:00) the weather alone gives MAE
+  25.36; weekday/holiday dummies help here (-3 %), fine-tuning on top
+  another -4 % (23.56, against 20.86 with load at 11:00). Two and three
+  days ahead the error grows to 29.0 and 33.1, the D-3 model is biased
+  low (-10 EUR/MWh) and its intervals narrow (PICP 80 0.69).

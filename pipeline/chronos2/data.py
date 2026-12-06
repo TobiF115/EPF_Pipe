@@ -9,6 +9,9 @@ regular 15-minute UTC grid:
   time within each run), ``rad_c0..4``: direct + diffuse radiation
 * ``weather_issue``: start of the ICON run of every timestamp (UTC); ERA5
   rows have none and are flagged in ``weather_era5``
+* ``weekday_0..6`` / ``is_holiday``: calendar dummies of the local
+  (Europe/Berlin) delivery day, as in the LEAR features (Monday = 0,
+  nationwide German public holidays); known for every future step
 """
 
 from __future__ import annotations
@@ -22,6 +25,23 @@ import pandas as pd
 CLUSTERS = 5
 WEATHER = tuple(f"wind_c{c}" for c in range(CLUSTERS)) + tuple(f"rad_c{c}" for c in range(CLUSTERS))
 CLUSTER_COLUMNS = [f"cluster_{c}" for c in range(CLUSTERS)]
+CALENDAR = tuple(f"weekday_{d}" for d in range(7)) + ("is_holiday",)
+CALENDAR_TZ = "Europe/Berlin"
+
+
+def calendar_covariates(index: pd.DatetimeIndex) -> pd.DataFrame:
+    """Weekday and holiday dummies (float32) of the local delivery day of every timestamp."""
+    import holidays
+
+    local = pd.DatetimeIndex(index).tz_convert(CALENDAR_TZ)
+    weekday = np.asarray(local.weekday)
+    frame = pd.DataFrame(
+        {f"weekday_{d}": (weekday == d).astype(np.float32) for d in range(7)}, index=index
+    )
+    days = local.date
+    german = holidays.Germany(years=sorted({d.year for d in days}))
+    frame["is_holiday"] = np.fromiter((d in german for d in days), dtype=np.float32, count=len(days))
+    return frame
 
 
 def read_market(path: Path, column: str) -> pd.Series:
@@ -31,15 +51,31 @@ def read_market(path: Path, column: str) -> pd.Series:
     return series[~series.index.duplicated(keep="last")]
 
 
-def read_weather(weather_dir: Path, variable: str, runs: Optional[Sequence[str]] = None) -> pd.DataFrame:
+def _run_start(frame: pd.DataFrame) -> pd.Series:
+    start = pd.to_datetime(frame["issue_date"].astype(str)) + pd.to_timedelta(frame["run_hour"].astype(int), unit="h")
+    return start.dt.tz_localize("UTC")
+
+
+def read_weather(
+    weather_dir: Path,
+    variable: str,
+    runs: Optional[Sequence[str]] = None,
+    *,
+    published_by: Optional[pd.Timestamp] = None,
+    ready_after: pd.Timedelta = pd.Timedelta(0),
+) -> pd.DataFrame:
     """One ICON field, one run per delivery day.
 
     ``runs=None`` requires the store to hold a single run per delivery day;
     otherwise the first run of ``runs`` present for a delivery day is used.
+    With ``published_by``, runs complete later (run start + ``ready_after``)
+    are dropped first, so an older run of the same day can take their place.
     """
     frame = pd.read_parquet(Path(weather_dir) / f"{variable}.parquet")
     frame["timestamp"] = pd.to_datetime(frame["timestamp"], utc=True)
     frame["run_hour"] = frame["run_hour"].astype(str).str.zfill(2)
+    if published_by is not None:
+        frame = frame[_run_start(frame) + ready_after <= published_by]
     if runs is None:
         counts = frame.groupby("delivery_date")[["issue_date", "run_hour"]].nunique()
         if (counts > 1).any().any():
@@ -53,12 +89,27 @@ def read_weather(weather_dir: Path, variable: str, runs: Optional[Sequence[str]]
     return frame.set_index("timestamp").sort_index()
 
 
-def weather_block(weather_dir: Path, runs: Optional[Sequence[str]] = None) -> pd.DataFrame:
-    """15-minute wind speed and radiation per cluster plus the run start."""
-    u10 = read_weather(weather_dir, "u10", runs)
-    v10 = read_weather(weather_dir, "v10", runs)
-    direct = read_weather(weather_dir, "ASWDIR_S", runs)
-    diffuse = read_weather(weather_dir, "ASWDIFD_S", runs)
+def weather_block(
+    weather_dir: Path,
+    runs: Optional[Sequence[str]] = None,
+    *,
+    published_by: Optional[pd.Timestamp] = None,
+    ready_after: Optional[pd.Timedelta] = None,
+) -> pd.DataFrame:
+    """15-minute wind speed and radiation per cluster plus the run start.
+
+    With ``ready_after`` the block also carries ``weather_ready`` (run start +
+    ``ready_after``), the time the run counts as published.
+    """
+    ready = ready_after if ready_after is not None else pd.Timedelta(0)
+    kwargs = {"published_by": published_by, "ready_after": ready}
+    u10 = read_weather(weather_dir, "u10", runs, **kwargs)
+    v10 = read_weather(weather_dir, "v10", runs, **kwargs)
+    direct = read_weather(weather_dir, "ASWDIR_S", runs, **kwargs)
+    diffuse = read_weather(weather_dir, "ASWDIFD_S", runs, **kwargs)
+    if direct.empty or u10.empty:
+        columns = [*WEATHER, "weather_issue"] + (["weather_ready"] if ready_after is not None else [])
+        return pd.DataFrame(columns=columns, index=pd.DatetimeIndex([], tz="UTC", name="timestamp"))
 
     # Hourly instantaneous wind: speed per cluster, linear between full hours
     # of the same run (never across the boundary of two delivery days).
@@ -75,15 +126,29 @@ def weather_block(weather_dir: Path, runs: Optional[Sequence[str]] = None) -> pd
     radiation = direct[CLUSTER_COLUMNS] + diffuse[CLUSTER_COLUMNS].reindex(direct.index)
     radiation.columns = [f"rad_c{c}" for c in range(CLUSTERS)]
     block = wind.join(radiation, how="outer")
-    issue = pd.to_datetime(direct["issue_date"].astype(str)) + pd.to_timedelta(direct["run_hour"].astype(int), unit="h")
-    block["weather_issue"] = issue.dt.tz_localize("UTC")
+    block["weather_issue"] = _run_start(direct)
+    if ready_after is not None:
+        block["weather_ready"] = block["weather_issue"] + ready_after
     return block
+
+
+def prefer(primary: pd.DataFrame, fallback: pd.DataFrame) -> pd.DataFrame:
+    """``primary`` where it has complete weather, ``fallback`` at the other timestamps."""
+    complete = primary.dropna(subset=list(WEATHER))
+    extra = fallback.dropna(subset=list(WEATHER))
+    extra = extra.loc[extra.index.difference(complete.index)]
+    if extra.empty:
+        return complete
+    if complete.empty:
+        return extra
+    return pd.concat([complete, extra]).sort_index()
 
 
 def combine_weather(icon: pd.DataFrame, era5: Optional[pd.DataFrame], grid: pd.DatetimeIndex) -> pd.DataFrame:
     """ICON forecasts where stored, ERA5 reanalysis only where no ICON run exists."""
     icon = icon.reindex(grid)
-    columns = [c for c in icon.columns if c != "weather_issue"]
+    meta = [c for c in ("weather_issue", "weather_ready") if c in icon.columns]
+    columns = [c for c in icon.columns if c not in meta]
     frame = pd.DataFrame(index=grid)
     if era5 is not None and not era5.empty:
         era5 = era5.reindex(grid)
@@ -92,6 +157,7 @@ def combine_weather(icon: pd.DataFrame, era5: Optional[pd.DataFrame], grid: pd.D
     else:
         use_era5 = pd.Series(False, index=grid)
         frame[columns] = icon[columns]
-    frame["weather_issue"] = icon["weather_issue"]
+    for column in meta:
+        frame[column] = icon[column]
     frame["weather_era5"] = use_era5.astype("float32")
     return frame

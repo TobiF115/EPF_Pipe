@@ -15,7 +15,10 @@ Every slot has its own folder with the three members of the custom-loss
 ensemble, trained and updated separately, and submits the mean of the three
 point forecasts for its own target day to the DE-LU challenges 2 (point) and
 8 (quantiles); D-1 11:00 and 12:00 blend it with Chronos-2 (see
-[below](#lstm--chronos-2-ensemble-d-1-1100-and-1200)). Energy Arena accepts submissions up to 7 days before a deadline,
+[below](#lstm--chronos-2-ensemble-d-1-1100-and-1200)), D-3/D-2 12:00 and
+D-1 07:00/09:00 submit a fine-tuned Chronos-2 model alone and keep the LSTMs
+as fallback (see [Chronos-2 alone](#chronos-2-alone-d-3d-2-1200-d-1-0700-and-0900)).
+Energy Arena accepts submissions up to 7 days before a deadline,
 scores the latest valid one and separates information-cutoff tracks by
 submission time:
 
@@ -131,6 +134,37 @@ fallback), `CHRONOS2_WEIGHT_D1_1200` (0.6), `CHRONOS2_ONLY_UNTIL_HOUR` (6),
 `CHRONOS2_PYTHON` (see `.env.example`).
 Backtest and fine-tuning: `research/chronos2/README.md`.
 
+## Chronos-2 alone (D-3/D-2 12:00, D-1 07:00 and 09:00)
+
+These four slots submit a LoRA fine-tuned Chronos-2 model with weight 1 for
+the point (median) and every quantile. The slot's three LSTMs still run and
+are updated every day; their forecast is only submitted if Chronos-2 fails
+(missing environment, input or model), and is stored as `*_lstm*.csv`.
+
+| Slot | Model (`results/operational/chronos2/`) | Last known prices | Forecast days | Weather of the forecast days |
+|---|---|---|---|---|
+| `d3_1200` | `d3_1200` | D-3 | D-2, D-1, D | ICON-D2 of D-2 (stored by the D-1 slots of the same morning), ICON-EU 06Z of D-3 for D-1 and D |
+| `d2_1200` | `d2_1200` | D-2 | D-1, D | ICON-D2 of D-1, ICON-EU 06Z of D-2 for D |
+| `d1_0700` | `d1_0700_0900` | D-1 | D | ICON-D2 03Z |
+| `d1_0900` | `d1_0700_0900` | D-1 | D | ICON-D2 06Z (winter) / 03Z (summer) |
+
+Covariates (past and future): wind speed and radiation of the five ICON
+clusters, seven weekday dummies and a German public-holiday dummy of the local
+delivery day (as in LEAR). No load forecast: it is not published before
+these deadlines. No EXAA. 512 h of 15-minute context. At D-2/D-3 the model
+forecasts all days from the last known prices to the target day (192 / 288
+steps) and only the target day is submitted. Every weather run must have been
+complete at the forecast time; a day without a published ICON-D2 run falls back
+to the slot's ICON-EU run (`data/icon_eu/lead_d{k}/c5`, k = days after the
+issue day; D-3 stores the D-1 day of the noon batch, which D-2 then reuses).
+Fine-tuning exactly as for D-1 11:00 (LoRA, learning rate 1e-4, 200 steps,
+512-step windows, training series 2025-01-02 .. 2026-08-31, validation until
+2026-09-30) with the prediction length of the slot (96 x h steps); D-1 07:00
+and 09:00 have the same training data (they differ only in the ICON-D2 run
+used live) and share one model.
+`CHRONOS2_WEIGHT_<SLOT>` (default 1) can lower the Chronos-2 weight per
+slot; `CHRONOS2_WEIGHT` does not affect these slots.
+
 ## Setup on the VM (Windows)
 
 ```powershell
@@ -145,7 +179,7 @@ Backtest and fine-tuning: `research/chronos2/README.md`.
 #    logged off, add -LogonType Password (asks once for the Windows password).
 powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1 -WhatIf
 powershell -ExecutionPolicy Bypass -File scripts\vm\register_tasks.ps1
-# 5. Chronos-2 environment for the 11:00/12:00 ensemble (Python 3.12, CPU only, ~1.5 GB)
+# 5. Chronos-2 environment for D-3/D-2 12:00, D-1 07:00/09:00/11:00/12:00 (Python 3.12, CPU only, ~1.5 GB)
 #    PyTorch needs the Microsoft Visual C++ Redistributable (otherwise "WinError 126 ...
 #    c10.dll"); the installer asks for admin rights once.
 winget install -e --id Microsoft.VCRedist.2015+.x64
@@ -162,10 +196,12 @@ The base model lands in the Hugging Face cache of the Windows user
 (`%USERPROFILE%\.cache\huggingface`), so the tasks must run as that user.
 Warnings about `HF_TOKEN` and symlinks are harmless. In the unittest output,
 `exaa after forecast time` and `no interpreter` come from tests that provoke
-these failures on purpose; the two real runs print `Chronos-2 d1_1100 ...` and
-`Chronos-2 d1_1200 ...`. After a daily run,
-`Select-String <OPERATIONAL_OUTPUT_ROOT>\logs\lstm_cl_d1_1*.log -Pattern Chronos-2`
-shows whether the ensemble was submitted.
+these failures on purpose; the real runs print `Chronos-2 d1_1100 ...`,
+`Chronos-2 d1_1200 ...` and, for the Chronos-only slots,
+`Chronos-2 d1_0700_0900 ... submitted alone`, `Chronos-2 d2_1200 ...` and
+`Chronos-2 d3_1200 ...`. After a daily run,
+`Select-String <OPERATIONAL_OUTPUT_ROOT>\logs\lstm_cl_*.log -Pattern Chronos-2`
+shows whether Chronos-2 was submitted.
 
 The VM may use any time zone. All times above are Berlin times; the script
 converts each to the earliest local equivalent over the year and passes

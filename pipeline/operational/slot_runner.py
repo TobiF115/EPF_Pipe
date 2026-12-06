@@ -11,7 +11,9 @@ residual quantiles (persistence lag = slot horizon). Inputs per slot:
 ``pipeline/lstm_custom_loss/slots/spec.py``. The D-1 11:00 and 12:00 slots
 submit an ensemble of that LSTM forecast and a fine-tuned Chronos-2 model
 (Chronos weight 0.8 at 11:00, 0.6 at 12:00; Chronos alone from 00:00 to
-06:00; ``pipeline/chronos2/ensemble.py``; LSTMs only if Chronos fails).
+06:00); D-3/D-2 12:00 and D-1 07:00/09:00 submit a fine-tuned Chronos-2
+model alone (weather + weekday/holiday dummies). ``pipeline/chronos2/ensemble.py``;
+the LSTMs are submitted only if Chronos fails.
 
 Several slots in one call run one after the other, each independently (a
 failure does not stop the others; the exit code is 1 if any failed). A slot
@@ -511,7 +513,7 @@ def execute_slot_pipeline(
     if chronos_ensemble.enabled_for(spec.name):
         forecast, quantile_forecast, ensemble_info = _with_chronos(
             config, spec, target_date, run_hour, output_dir, stem, forecast, quantile_forecast,
-            forecast_time=now or _now(),
+            forecast_time=now or _now(), issue_date=issue_date,
         )
     point_payload = build_point_payload(forecast, targets.point)
     quantile_payload = build_quantile_payload(quantile_forecast, targets.quantile)
@@ -574,6 +576,55 @@ def execute_slot_pipeline(
     }
 
 
+def _icon_d2_published(config: OperationalConfig, day: date, forecast_time: datetime) -> bool:
+    """True if the ICON-D2 store holds a run of ``day`` that was complete at ``forecast_time``."""
+    for run in ICON_D2_HISTORY_RUNS:
+        start = datetime.combine(day - timedelta(days=1), time(int(run)), dt_timezone.utc)
+        if start + ICON_D2_READY_AFTER > forecast_time:
+            continue
+        try:
+            if consolidated_delivery_available(
+                config.icon_cluster_dir(5), delivery_date=day, run_hour=run, timezone=config.timezone,
+            ):
+                return True
+        except (ValueError, FileNotFoundError, KeyError):
+            return False
+    return False
+
+
+def prepare_forecast_day_weather(
+    config: OperationalConfig,
+    spec: SlotSpec,
+    target_date: date,
+    issue_date: date,
+    run_hour: str,
+    forecast_time: datetime,
+) -> list[Path]:
+    """Weather of the days between the last known prices and the target day (D-2/D-3).
+
+    Chronos-2 forecasts every day from D-h+1 to D. A day X uses the stored
+    ICON-D2 run of X-1 if one was complete at ``forecast_time`` (the D-1 slots
+    of the same morning store it), otherwise the slot's ICON-EU run, kept in
+    ``lead_d{k}`` with k = X - (D-h) like the D-k slot's own target day (so
+    D-3 and D-2 share the D-1 day of the noon batch). Returns the ICON-EU
+    stores, nearest lead first.
+    """
+    stores = []
+    for k in range(1, spec.horizon_days):
+        day = spec.issue_day(target_date) + timedelta(days=k)
+        stores.append(icon_eu.icon_eu_cluster_dir(config, k, 5))
+        if _icon_d2_published(config, day, forecast_time):
+            continue
+        if icon_eu.icon_eu_delivery_available(config, day, k, run_hour):
+            continue
+        icon_eu.prepare_target_icon_eu(
+            config, day, horizon_days=k, issue_date=issue_date, run_hour=run_hour,
+            delete_raw=config.delete_dwd_raw_after_preprocess,
+        )
+    stores.append(icon_eu.icon_eu_cluster_dir(config, spec.horizon_days, 5))
+    return stores
+
+
 def _with_chronos(
     config: OperationalConfig,
     spec: SlotSpec,
@@ -585,16 +636,32 @@ def _with_chronos(
     quantile_forecast: pd.DataFrame,
     *,
     forecast_time: datetime,
+    issue_date: Optional[date] = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, object]]:
-    """Average the LSTM forecast with Chronos-2; on any Chronos failure keep the LSTMs.
+    """Combine the LSTM forecast with Chronos-2; on any Chronos failure keep the LSTMs.
 
-    The LSTM-only forecast is kept next to the ensemble (``*_lstm*.csv``).
+    Ensemble slots average both, Chronos-only slots (weight 1) submit
+    Chronos-2. The LSTM-only forecast is kept next to it (``*_lstm*.csv``).
     """
     base._atomic_frame(output_dir / f"{stem}_lstm.csv", forecast, index=True)
     base._atomic_frame(output_dir / f"{stem}_lstm_quantiles.csv", quantile_forecast, index=True)
     model = chronos_ensemble.SLOT_MODELS[spec.name]
     try:
+        if model.horizon_days != spec.horizon_days:
+            raise ValueError(
+                f"Chronos-2 model {model.slot} forecasts {model.horizon_days} day(s), slot needs {spec.horizon_days}."
+            )
         weight = chronos_ensemble.chronos_weight(spec.name)
+        if spec.weather_model == "icon-eu":
+            icon_eu_dirs = prepare_forecast_day_weather(
+                config, spec, target_date, issue_date or spec.issue_day(target_date), run_hour,
+                forecast_time,
+            )
+            icon_runs = ICON_D2_HISTORY_RUNS
+            icon_eu_runs = tuple(dict.fromkeys([run_hour, *ICON_EU_HISTORY_RUNS]))
+        else:
+            icon_eu_dirs, icon_eu_runs = [], ()
+            icon_runs = tuple(dict.fromkeys([run_hour, *ICON_D2_HISTORY_RUNS]))
         chronos, info = chronos_ensemble.run_chronos(
             repo_root=config.repo_root,
             slot=spec.name,
@@ -605,9 +672,12 @@ def _with_chronos(
             exaa_csv=config.exaa_price_cache_dir / "prices_exaa.csv" if spec.use_exaa else None,
             icon_dir=config.icon_cluster_dir(5),
             era5_dir=base._lstm_era5_weather_root(config) / "c5",
-            runs=tuple(dict.fromkeys([run_hour, *ICON_D2_HISTORY_RUNS])),
+            runs=icon_runs,
             icon_ready_minutes=ICON_D2_READY_AFTER.total_seconds() / 60,
             output_csv=output_dir / f"{stem}_chronos2.csv",
+            icon_eu_dirs=icon_eu_dirs,
+            icon_eu_runs=icon_eu_runs,
+            icon_eu_ready_minutes=ICON_EU_READY_AFTER.total_seconds() / 60,
         )
         only_until = chronos_ensemble.chronos_only_until_hour()
         weights = chronos_ensemble.mtu_weights(forecast.index, weight, only_until)
@@ -616,19 +686,26 @@ def _with_chronos(
         print(f"WARNING: Chronos-2 failed, submitting the LSTMs only: {base._exception_summary(exc)}", flush=True)
         return forecast, quantile_forecast, {"used": False, "model": model.slot, "error": base._exception_summary(exc)}
     print(
-        f"Chronos-2 {model.slot} ({model.covariates}): mean {chronos['y_pred'].mean():.2f} EUR/MWh in "
-        f"{info.get('total_seconds', float('nan')):.0f} s; Chronos weight {weight:.2f} "
-        f"(1.00 before {only_until:02d}:00) -> mean {point['y_pred'].mean():.2f} EUR/MWh",
+        f"Chronos-2 {model.slot} ({model.covariates}, {model.horizon_days} day(s)): mean "
+        f"{chronos['y_pred'].mean():.2f} EUR/MWh in {info.get('total_seconds', float('nan')):.0f} s; "
+        + (
+            "submitted alone" if weight == 1.0 else
+            f"Chronos weight {weight:.2f} (1.00 before {only_until:02d}:00)"
+        )
+        + f" -> mean {point['y_pred'].mean():.2f} EUR/MWh",
         flush=True,
     )
     return point, quantiles, {
         "used": True,
         "model": model.slot,
         "covariates": model.covariates,
+        "horizon_days": model.horizon_days,
+        "chronos_only": model.chronos_only,
         "weight_chronos2": weight,
         "weight_lstm": 1 - weight,
         "chronos2_only_until_hour": only_until,
         "combination": (
+            "Chronos-2 median and quantiles alone (LSTMs only as fallback)" if model.chronos_only else
             "weighted mean of point (LSTM mean, Chronos median) and of each quantile; "
             "Chronos alone in the delivery hours before chronos2_only_until_hour"
         ),
@@ -853,6 +930,14 @@ def main(argv: Optional[Sequence[str]] = None, repo_root: Optional[Path] = None)
                     store = member_store(config, module)
                     state = "pretrained" if store.has_pretrained() else "MISSING (run --pretrain)"
                     print(f"  {name}: {store.root} [{state}]")
+                if chronos_ensemble.enabled_for(spec.name):
+                    model = chronos_ensemble.SLOT_MODELS[spec.name]
+                    directory = chronos_ensemble.model_dir(config.repo_root, model.slot)
+                    ready = (directory / "adapter_config.json").is_file()
+                    print(
+                        f"  chronos2: {directory} [{'ok' if ready else 'MISSING'}], "
+                        f"weight {chronos_ensemble.chronos_weight(spec.name):.2f}"
+                    )
                 print(f"  submit: {submit}")
                 continue
             if not args.no_wait and args.target_date is None:

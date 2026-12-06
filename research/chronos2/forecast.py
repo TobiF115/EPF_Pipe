@@ -19,6 +19,15 @@ Information set (checked by an assert for every value fed to the model):
   complete ~1 h 25 min after the run start
 * EXAA prices for the context and for T (``exaa`` configs; auction 10:15 on
   T-1, on ENTSO-E by 11:15)
+* weekday and holiday dummies (``*_cal_*`` configs; calendar, always known)
+
+Configs with ``horizon_days = h > 1`` (D-2/D-3 slots) are made on T-h at
+``forecast_clock``: the context ends with the prices of T-h, the model
+forecasts the h days T-h+1 .. T and only T is kept. The dataset has no
+historical ICON-EU forecasts, so their future weather is the stored ICON-D2
+run of the day before each delivery day (``weather_proxy``: published after
+the forecast time, a stand-in for the ICON-EU run the operational slot uses;
+the price, calendar and context checks stay in force).
 """
 
 from __future__ import annotations
@@ -41,6 +50,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from pipeline.chronos2.data import CALENDAR, calendar_covariates  # noqa: E402
 from pipeline.delivery_index import make_delivery_index  # noqa: E402
 from pipeline.lear.lear_model import build_daily_mtu_matrix  # noqa: E402
 
@@ -61,6 +71,7 @@ WEATHER = [f"wind_c{c}" for c in range(5)] + [f"rad_c{c}" for c in range(5)]
 WEATHER_POWER = [f"wind_pow_c{c}" for c in range(5)] + [f"rad_c{c}" for c in range(5)]
 COMPACT = ("load_fc", "wind_pow_total", "rad_total")
 WITH_EXAA = ("load_fc", *WEATHER, "exaa")
+WEATHER_CALENDAR = (*WEATHER, *CALENDAR)
 
 
 @dataclass(frozen=True)
@@ -70,7 +81,9 @@ class RunConfig:
     covariates: tuple[str, ...] = ("load_fc", *WEATHER)
     calendar: bool = False
     hourly: bool = False               # aggregate to hourly means (longer history per step)
-    forecast_clock: tuple[int, int] = (10, 15)  # on T-1, Europe/Berlin
+    forecast_clock: tuple[int, int] = (10, 15)  # on T-h, Europe/Berlin
+    horizon_days: int = 1              # forecast made on T-h, prices known through T-h
+    weather_proxy: bool = False        # future weather may be published after the forecast time
     note: str = ""
 
     @property
@@ -111,6 +124,21 @@ CONFIGS = {
     "finetuned_exaa": RunConfig(model=str(RESULTS / "finetuned_exaa" / "model"), context_steps=2048,
                                 covariates=WITH_EXAA, forecast_clock=(11, 15),
                                 note="LoRA fine-tuned like finetuned_full, plus EXAA, forecast at 11:15"),
+    # Chronos-only slots D-1 07:00/09:00, D-2/D-3 12:00: weather + weekday/holiday dummies, no load
+    "weather_512h": RunConfig(context_steps=2048, covariates=WEATHER, note="zero-shot, raw weather only, no load"),
+    "weather_cal_512h": RunConfig(context_steps=2048, covariates=WEATHER_CALENDAR,
+                                  note="zero-shot, raw weather + weekday/holiday, no load"),
+    "finetuned_cal_h1": RunConfig(model=str(RESULTS / "finetuned_cal_h1" / "model"), context_steps=2048,
+                                  covariates=WEATHER_CALENDAR,
+                                  note="LoRA like finetuned_full, raw weather + weekday/holiday, no load, D-1"),
+    "finetuned_cal_h2": RunConfig(model=str(RESULTS / "finetuned_cal_h2" / "model"), context_steps=2048,
+                                  covariates=WEATHER_CALENDAR, forecast_clock=(12, 0), horizon_days=2,
+                                  weather_proxy=True,
+                                  note="as finetuned_cal_h1, forecast on D-2 12:00 (ICON-D2 as weather proxy)"),
+    "finetuned_cal_h3": RunConfig(model=str(RESULTS / "finetuned_cal_h3" / "model"), context_steps=2048,
+                                  covariates=WEATHER_CALENDAR, forecast_clock=(12, 0), horizon_days=3,
+                                  weather_proxy=True,
+                                  note="as finetuned_cal_h1, forecast on D-3 12:00 (ICON-D2 as weather proxy)"),
 }
 
 
@@ -169,14 +197,19 @@ def calendar_features(index: pd.DatetimeIndex) -> dict[str, np.ndarray]:
 
 
 def build_inputs(data: pd.DataFrame, target_day: date, config: RunConfig) -> tuple[dict, pd.DatetimeIndex, pd.Timestamp]:
-    """Model input for one delivery day, with the leakage checks."""
-    forecast_time = local_time(target_day - timedelta(days=1), config.forecast_clock)
-    start, end = delivery_bounds(target_day)
+    """Model input for one delivery day, with the leakage checks.
+
+    The returned index covers all forecast days T-h+1 .. T (h = horizon_days).
+    """
+    h = config.horizon_days
+    forecast_time = local_time(target_day - timedelta(days=h), config.forecast_clock)
+    start, _ = delivery_bounds(target_day - timedelta(days=h - 1))
+    _, end = delivery_bounds(target_day)
     context_index = data.index[data.index < start][-config.context_steps:]
     future_index = data.index[(data.index >= start) & (data.index < end)]
     expected = pd.date_range(start, end, freq=config.freq, inclusive="left").as_unit(data.index.unit)
     if len(future_index) != len(expected) or not (future_index == expected).all():
-        raise ValueError(f"{target_day}: dataset does not cover the delivery day.")
+        raise ValueError(f"{target_day}: dataset does not cover the forecast days.")
     if len(context_index) < config.context_steps:
         raise ValueError(f"{target_day}: only {len(context_index)} context steps available.")
 
@@ -190,8 +223,13 @@ def build_inputs(data: pd.DataFrame, target_day: date, config: RunConfig) -> tup
     inputs: dict = {"target": context["price"].to_numpy(np.float32)}
     past: dict[str, np.ndarray] = {}
     fut: dict[str, np.ndarray] = {}
+    if any(c in CALENDAR for c in config.covariates):
+        context = context.join(calendar_covariates(context_index))
+        future = future.join(calendar_covariates(future_index))
     for column in config.covariates:
-        if column == "load_fc":
+        if column in CALENDAR:
+            pass
+        elif column == "load_fc":
             used = context_index.union(future_index)
             assert published_at(used, LOAD_PUBLISHED).max() <= forecast_time, "load forecast after forecast time"
         elif column == "exaa":
@@ -202,7 +240,10 @@ def build_inputs(data: pd.DataFrame, target_day: date, config: RunConfig) -> tup
         else:
             if future[column].isna().any() or future["weather_era5"].max() > 0:
                 raise ValueError(f"{target_day}: no ICON-D2 forecast for the delivery day.")
-            issues = pd.concat([context["weather_issue"], future["weather_issue"]]).dropna()
+            issues = context["weather_issue"] if config.weather_proxy else pd.concat(
+                [context["weather_issue"], future["weather_issue"]]
+            )
+            issues = issues.dropna()
             assert (issues + ICON_D2_READY_AFTER).max() <= forecast_time, "ICON-D2 run after forecast time"
             era5_rows = context_index[context["weather_era5"] > 0]
             if len(era5_rows):
@@ -258,7 +299,7 @@ def run(config_name: str, first: date, last: date) -> None:
     pipeline = Chronos2Pipeline.from_pretrained(config.model, device_map="cpu", dtype=torch.float32)
     (out_dir / "config.json").write_text(json.dumps({
         "config": config_name, **config.__dict__, "covariates": list(config.covariates),
-        "quantile_levels": QUANTILE_LEVELS, "forecast_clock": f"T-1 {config.forecast_clock[0]:02d}:{config.forecast_clock[1]:02d} Europe/Berlin",
+        "quantile_levels": QUANTILE_LEVELS, "forecast_clock": f"T-{config.horizon_days} {config.forecast_clock[0]:02d}:{config.forecast_clock[1]:02d} Europe/Berlin",
         "torch_threads": torch.get_num_threads(),
     }, indent=2) + "\n", encoding="utf-8")
 
@@ -284,6 +325,7 @@ def run(config_name: str, first: date, last: date) -> None:
         q = quantiles[0][0].numpy()          # (steps, quantiles)
         values = pd.DataFrame(q, index=future_index, columns=[f"q{level:.3f}" for level in QUANTILE_LEVELS])
         values["mean"] = mean[0][0].numpy()
+        values = values[values.index >= delivery_bounds(day)[0]]   # keep only T
         frame = to_mtus(values, day)
         frame.insert(0, "y_pred", frame["q0.500"])
         frame.reset_index().to_parquet(path, index=False)

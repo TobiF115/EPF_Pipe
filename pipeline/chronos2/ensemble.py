@@ -1,4 +1,11 @@
-"""LSTM + Chronos-2 ensemble of the D-1 11:00 and 12:00 slots (pipeline environment).
+"""Chronos-2 in the submission slots (pipeline environment).
+
+* D-1 11:00 and 12:00: ensemble of the slot's LSTMs and Chronos-2.
+* D-3 12:00, D-2 12:00, D-1 07:00 and D-1 09:00: Chronos-2 alone (weight 1;
+  the LSTMs are only the fallback if Chronos-2 fails). These models see the
+  slot's weather (ICON-D2, at D-2/D-3 ICON-EU) and weekday/holiday dummies,
+  no load forecast (not published before these deadlines), and forecast the
+  ``horizon_days`` days from the last known prices to the target day.
 
 The slot's LSTM forecast (mean of three members, persistence residual
 quantiles) and the fine-tuned Chronos-2 forecast are averaged per MTU: the
@@ -16,8 +23,11 @@ Settings (environment / ``.env``):
 * ``CHRONOS2_WEIGHT_D1_1100``  weight of Chronos-2 at 11:00, 0..1 (default 0.8;
                                also used by the 12:00 slot's no-EXAA fallback)
 * ``CHRONOS2_WEIGHT_D1_1200``  weight of Chronos-2 at 12:00, 0..1 (default 0.6)
-* ``CHRONOS2_WEIGHT``          one weight for both slots (overrides the defaults,
-                               not the per-slot variables)
+* ``CHRONOS2_WEIGHT``          one weight for both ensemble slots (overrides the
+                               defaults, not the per-slot variables; not used by
+                               the Chronos-only slots)
+* ``CHRONOS2_WEIGHT_<SLOT>``   e.g. ``CHRONOS2_WEIGHT_D2_1200``: also changes a
+                               Chronos-only slot (default 1)
 * ``CHRONOS2_ONLY_UNTIL_HOUR``  Chronos-2 alone from 00:00 to this local hour
                                (default 6; 0 = never)
 * ``CHRONOS2_PYTHON``          interpreter of the Chronos environment
@@ -47,14 +57,23 @@ CHRONOS_LEVELS = (0.01, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5,
 
 @dataclass(frozen=True)
 class ChronosModel:
-    slot: str          # slot whose models are used (EXAA fallback: d1_1100)
-    covariates: str    # covariate set of pipeline.chronos2.infer
+    slot: str               # model directory results/operational/chronos2/<slot>
+    covariates: str         # covariate set of pipeline.chronos2.infer
+    horizon_days: int = 1   # days from the last known prices to the target day
+    chronos_only: bool = False
 
 
-# Which Chronos-2 model joins which slot's LSTMs.
+# Which Chronos-2 model serves which slot.
 SLOT_MODELS = {
     "d1_1100": ChronosModel("d1_1100", "full"),   # load + ICON-D2 weather
     "d1_1200": ChronosModel("d1_1200", "exaa"),   # ... + EXAA
+    # Chronos-only slots: ICON weather + weekday/holiday dummies, one model per
+    # horizon. D-1 07:00 and 09:00 have the same training data (they differ
+    # only in the ICON-D2 run used live), so they share the 1-day model.
+    "d1_0700": ChronosModel("d1_0700_0900", "weather_calendar", 1, chronos_only=True),
+    "d1_0900": ChronosModel("d1_0700_0900", "weather_calendar", 1, chronos_only=True),
+    "d2_1200": ChronosModel("d2_1200", "weather_calendar", 2, chronos_only=True),
+    "d3_1200": ChronosModel("d3_1200", "weather_calendar", 3, chronos_only=True),
 }
 
 
@@ -77,12 +96,17 @@ def enabled_for(slot: str) -> bool:
 # prices and missed the 2026-12-05 drop by +101 EUR/MWh at 11:00 (Chronos +3);
 # with EXAA at 12:00 the gap was smaller (+41 vs +14).
 DEFAULT_WEIGHTS = {"d1_1100": 0.8, "d1_1200": 0.6}
+DEFAULT_WEIGHTS.update({slot: 1.0 for slot, model in SLOT_MODELS.items() if model.chronos_only})
 DEFAULT_WEIGHT = 0.6
 
 
 def chronos_weight(slot: Optional[str] = None) -> float:
-    """``CHRONOS2_WEIGHT_<SLOT>``, else ``CHRONOS2_WEIGHT``, else the slot default."""
-    names = ([f"CHRONOS2_WEIGHT_{slot.upper()}"] if slot else []) + ["CHRONOS2_WEIGHT"]
+    """``CHRONOS2_WEIGHT_<SLOT>``, else ``CHRONOS2_WEIGHT``, else the slot default.
+
+    Chronos-only slots ignore ``CHRONOS2_WEIGHT`` (it tunes the ensembles).
+    """
+    chronos_only = slot in SLOT_MODELS and SLOT_MODELS[slot].chronos_only
+    names = ([f"CHRONOS2_WEIGHT_{slot.upper()}"] if slot else []) + ([] if chronos_only else ["CHRONOS2_WEIGHT"])
     for name in names:
         value = os.getenv(name, "").strip()
         if value:
@@ -129,13 +153,16 @@ def run_chronos(
     target_date: date,
     forecast_time: datetime,
     price_csv: Path,
-    load_csv: Path,
+    load_csv: Optional[Path],
     exaa_csv: Optional[Path],
     icon_dir: Path,
     era5_dir: Optional[Path],
     runs: Sequence[str],
     icon_ready_minutes: float,
     output_csv: Path,
+    icon_eu_dirs: Sequence[Path] = (),
+    icon_eu_runs: Sequence[str] = (),
+    icon_eu_ready_minutes: Optional[float] = None,
 ) -> tuple[pd.DataFrame, dict]:
     """Run ``pipeline.chronos2.infer`` in the Chronos environment; return its forecast."""
     model = SLOT_MODELS[slot]
@@ -149,10 +176,21 @@ def run_chronos(
         str(python), "-m", "pipeline.chronos2.infer",
         "--model-dir", str(directory), "--covariates", model.covariates,
         "--target-date", target_date.isoformat(), "--forecast-time", forecast_time.isoformat(),
-        "--price-csv", str(price_csv), "--load-csv", str(load_csv),
+        "--price-csv", str(price_csv),
         "--icon-dir", str(icon_dir), "--runs", *runs,
         "--icon-ready-minutes", f"{icon_ready_minutes:g}", "--output", str(output_csv),
+        "--horizon-days", str(model.horizon_days),
     ]
+    if model.covariates != "weather_calendar":
+        if load_csv is None:
+            raise ValueError(f"The {model.covariates} Chronos-2 model needs the load cache.")
+        command += ["--load-csv", str(load_csv)]
+    if icon_eu_dirs:
+        command += ["--icon-eu-dir", *map(str, icon_eu_dirs)]
+        if icon_eu_runs:
+            command += ["--icon-eu-runs", *icon_eu_runs]
+        if icon_eu_ready_minutes is not None:
+            command += ["--icon-eu-ready-minutes", f"{icon_eu_ready_minutes:g}"]
     if model.covariates == "exaa":
         if exaa_csv is None:
             raise ValueError("The EXAA Chronos-2 model needs the EXAA cache.")

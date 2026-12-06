@@ -25,7 +25,7 @@ DA_Price_Forecasting_Pipeline_DE_LU/
 │   ├── mlp/                        # neural point models (MLP, LSTM variants)
 │   ├── lstm_custom_loss/           # custom-loss LSTM ensemble
 │   │   └── slots/                  # one folder per submission time (see its README)
-│   ├── chronos2/                   # Chronos-2 inference + LSTM ensemble (D-1 11:00/12:00)
+│   ├── chronos2/                   # Chronos-2 inference; alone or in an LSTM ensemble per slot
 │   ├── experiment_config.py        # shared pipeline configuration
 │   ├── experiment_manifest.py      # canonical model configurations
 │   ├── market_cache.py             # persistent market-data caches
@@ -423,7 +423,10 @@ D-1 12:00 uses the models of the former `--lstm-cl-daily` run.
 D-1 11:00 and 12:00 submit an ensemble with a LoRA fine-tuned Chronos-2
 model (12:00 with EXAA) for the point and every quantile: 0.2 x LSTM +
 0.8 x Chronos-2 at 11:00, 0.4 x LSTM + 0.6 x Chronos-2 at 12:00, Chronos-2
-alone for the delivery hours 00:00-06:00. Chronos-2 runs
+alone for the delivery hours 00:00-06:00. D-3 12:00, D-2 12:00, D-1 07:00
+and D-1 09:00 submit a fine-tuned Chronos-2 model alone (the slot's ICON
+weather plus weekday and holiday dummies; no load forecast, which is not yet
+published at these deadlines). Chronos-2 runs
 inference only, in its own Python 3.12 environment (`research/chronos2/.venv`);
 if it is missing or fails, the LSTMs are submitted alone. Inputs per slot,
 the ensemble, the Chronos-2 environment and the Windows Task Scheduler setup:
