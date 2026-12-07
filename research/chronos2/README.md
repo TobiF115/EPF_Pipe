@@ -3,7 +3,7 @@
 Probabilistic forecasts with [Chronos-2](https://github.com/amazon-science/chronos-forecasting):
 backtests, ablations and LoRA fine-tuning. The fine-tuned `finetuned_full`
 (D-1 11:00) and `finetuned_exaa` (D-1 12:00) models run operationally in a
-LSTM/Chronos ensemble (Chronos weight 0.8 at 11:00, 0.6 at 12:00; alone 00-06 h);
+LSTM/Chronos ensemble slot with Chronos weight 1 (alone; before 2026-12-07 0.8 / 0.6);
 `finetuned_cal_h1` (D-1 07:00 and 09:00), `finetuned_cal_h2` (D-2 12:00) and
 `finetuned_cal_h3` (D-3 12:00) run alone: `pipeline/chronos2/`, models in
 `results/operational/chronos2/`, see `pipeline/lstm_custom_loss/slots/README.md`.

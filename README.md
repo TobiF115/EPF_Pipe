@@ -420,10 +420,10 @@ models (submitting to challenges 2/8 for its own target day) and the newest inpu
 before its deadline (D-2/D-3 use ICON-EU; inputs not yet published at a deadline are left out, never replaced by older values).
 D-1 12:00 uses the models of the former `--lstm-cl-daily` run.
 
-D-1 11:00 and 12:00 submit an ensemble with a LoRA fine-tuned Chronos-2
-model (12:00 with EXAA) for the point and every quantile: 0.2 x LSTM +
-0.8 x Chronos-2 at 11:00, 0.4 x LSTM + 0.6 x Chronos-2 at 12:00, Chronos-2
-alone for the delivery hours 00:00-06:00. D-3 12:00, D-2 12:00, D-1 07:00
+D-1 11:00 and 12:00 submit a LoRA fine-tuned Chronos-2 model with the load
+forecast (12:00 also with EXAA) alone for the point and every quantile
+(Chronos weight 1; `CHRONOS2_WEIGHT_D1_1100`/`_D1_1200` below 1 mix in the
+slot's LSTMs, which otherwise are only the fallback). D-3 12:00, D-2 12:00, D-1 07:00
 and D-1 09:00 submit a fine-tuned Chronos-2 model alone (the slot's ICON
 weather plus weekday and holiday dummies; no load forecast, which is not yet
 published at these deadlines). Chronos-2 runs

@@ -1,6 +1,8 @@
 """Chronos-2 in the submission slots (pipeline environment).
 
-* D-1 11:00 and 12:00: ensemble of the slot's LSTMs and Chronos-2.
+* D-1 11:00 and 12:00: Chronos-2 with weight 1 by default (load forecast +
+  ICON-D2, at 12:00 also EXAA); a lower ``CHRONOS2_WEIGHT_<SLOT>`` mixes in
+  the slot's LSTMs, which otherwise are only the fallback.
 * D-3 12:00, D-2 12:00, D-1 07:00 and D-1 09:00: Chronos-2 alone (weight 1;
   the LSTMs are only the fallback if Chronos-2 fails). These models see the
   slot's weather (ICON-D2, at D-2/D-3 ICON-EU) and weekday/holiday dummies,
@@ -12,7 +14,7 @@ quantiles) and the fine-tuned Chronos-2 forecast are averaged per MTU: the
 point forecast is the weighted mean of the LSTM point and the Chronos median,
 every quantile the weighted mean of both quantiles at the same level
 (Vincentisation, so the quantiles cannot cross). Chronos-2 gets a per-slot
-weight (default 0.8 at 11:00, 0.6 at 12:00) and the whole forecast in the
+weight (default 1 in every slot, i.e. Chronos-2 alone) and the whole forecast in the
 delivery hours before ``CHRONOS2_ONLY_UNTIL_HOUR`` (default 6, i.e.
 00:00-06:00, where the LSTMs are weak). Chronos-2 runs in its own environment
 (``CHRONOS2_PYTHON``) via ``python -m pipeline.chronos2.infer``.
@@ -20,9 +22,9 @@ delivery hours before ``CHRONOS2_ONLY_UNTIL_HOUR`` (default 6, i.e.
 Settings (environment / ``.env``):
 
 * ``CHRONOS2_ENSEMBLE``        ``true`` (default) / ``false``
-* ``CHRONOS2_WEIGHT_D1_1100``  weight of Chronos-2 at 11:00, 0..1 (default 0.8;
+* ``CHRONOS2_WEIGHT_D1_1100``  weight of Chronos-2 at 11:00, 0..1 (default 1;
                                also used by the 12:00 slot's no-EXAA fallback)
-* ``CHRONOS2_WEIGHT_D1_1200``  weight of Chronos-2 at 12:00, 0..1 (default 0.6)
+* ``CHRONOS2_WEIGHT_D1_1200``  weight of Chronos-2 at 12:00, 0..1 (default 1)
 * ``CHRONOS2_WEIGHT``          one weight for both ensemble slots (overrides the
                                defaults, not the per-slot variables; not used by
                                the Chronos-only slots)
@@ -92,12 +94,13 @@ def enabled_for(slot: str) -> bool:
     return slot in SLOT_MODELS and _flag("CHRONOS2_ENSEMBLE", True)
 
 
-# Chronos-2 weight per slot. Without EXAA the LSTMs lean on the last known
-# prices and missed the 2026-12-05 drop by +101 EUR/MWh at 11:00 (Chronos +3);
-# with EXAA at 12:00 the gap was smaller (+41 vs +14).
-DEFAULT_WEIGHTS = {"d1_1100": 0.8, "d1_1200": 0.6}
+# Chronos-2 weight per slot: 1 everywhere since 2026-12-07 (before: 0.8 at
+# 11:00, 0.6 at 12:00). Without EXAA the LSTMs lean on the last known prices
+# and missed the 2026-12-05 drop by +101 EUR/MWh at 11:00 (Chronos +3); for
+# 2026-12-08 they were again far above Chronos-2 at 11:00.
+DEFAULT_WEIGHTS = {"d1_1100": 1.0, "d1_1200": 1.0}
 DEFAULT_WEIGHTS.update({slot: 1.0 for slot, model in SLOT_MODELS.items() if model.chronos_only})
-DEFAULT_WEIGHT = 0.6
+DEFAULT_WEIGHT = 1.0
 
 
 def chronos_weight(slot: Optional[str] = None) -> float:
