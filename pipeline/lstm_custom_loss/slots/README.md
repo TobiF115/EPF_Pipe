@@ -218,3 +218,55 @@ tasks in `output\operational\logs\scheduled_tasks.log`.
 
 Nothing is submitted after the slot's own deadline (e.g. 07:00 for `d1_0700`),
 so a delayed run never lands in a later information-cutoff track.
+
+## Updating the VM (git pull)
+
+The VM collects its own ICON weather every day (`data/icon`, `data/icon_eu`),
+and these directories are also tracked in git. A plain `git pull` stops when
+a commit from another machine changes those files ("Your local changes ...
+would be overwritten" or "untracked working tree files would be
+overwritten"), and if it goes through it replaces the VM's data with the
+other machine's older copy. The following PowerShell block, run in the
+repository between two slot runs (not around 06:30, 07:30, 08:30, 09:30,
+10:30 or 11:15 Berlin time), pulls the code and keeps the VM's weather data:
+
+```powershell
+git fetch
+if (git status --porcelain -- data/icon data/icon_eu) {
+    # back up the VM's weather data outside the repository
+    $bk = Join-Path $env:TEMP "epf_weather_$(Get-Date -Format yyyyMMdd_HHmmss)"
+    robocopy data\icon "$bk\icon" /E /NFL /NDL /NJH /NJS | Out-Null
+    if (Test-Path data\icon_eu) { robocopy data\icon_eu "$bk\icon_eu" /E /NFL /NDL /NJH /NJS | Out-Null }
+    git stash push --include-untracked -m vm-weather -- data/icon data/icon_eu
+    git pull
+    git stash drop
+    # restore the VM's weather data
+    robocopy "$bk\icon" data\icon /E /NFL /NDL /NJH /NJS | Out-Null
+    if (Test-Path "$bk\icon_eu") { robocopy "$bk\icon_eu" data\icon_eu /E /NFL /NDL /NJH /NJS | Out-Null }
+    "Backup: $bk"
+} else {
+    git pull
+}
+git log --oneline -1
+git status --short            # modified data/icon* files are expected here (VM state)
+```
+
+Without local changes to the weather data the block is a plain `git pull`.
+Delivery days that only the other machine had are dropped from the restored
+files; the VM downloads its runs every day, so its copy is normally the more
+complete one. To avoid the problem, commit on other machines with explicit
+paths (`git add <paths>`) so that `data/icon*` stays out of the commit.
+
+Afterwards check the slots without submitting:
+
+```powershell
+.\forecast\Scripts\python.exe run_slot.py --slot d1_0700 d1_0900 --dry-run
+.\forecast\Scripts\python.exe run_slot.py --slot d3_1200 d2_1200 d1_1200 --dry-run
+```
+
+Every slot with Chronos-2 should show `chronos2: ...\model [ok]` with its
+weight. For a full run of one slot without submission (market data, weather
+download, LSTM update, Chronos-2), use
+`run_slot.py --slot <slot> --no-submit --no-wait`. A run holds the slot's
+lock, and a scheduled task that starts meanwhile stops at once, so finish
+such a test before the slot's task starts.
