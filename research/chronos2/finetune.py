@@ -7,7 +7,9 @@ total wind power proxy, total radiation; ``--covariates full``: load forecast
 plus wind speed and radiation of the five clusters; ``exaa``: full plus the
 EXAA price; ``weather_calendar``: wind speed and radiation of the five
 clusters plus weekday and holiday dummies, no load, for the slots whose
-deadline lies before the load forecast is published) from 2025-01-02 to
+deadline lies before the load forecast is published; ``full_fcr`` /
+``weather_calendar_fcr``: the same plus the German FCR capacity price of the
+delivery day, auctioned on D-1 08:00) from 2025-01-02 to
 --train-end; the following month is the validation series. Weather before
 2026-05-23 is ERA5 (reanalysis), afterwards ICON-D2 forecasts. Nothing after
 --train-end + the validation month enters training, so the test period (from
@@ -32,7 +34,9 @@ import torch
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from forecast import COMPACT, DATASET, RESULTS, WEATHER, WEATHER_CALENDAR, WITH_EXAA, PeakRss  # noqa: E402
+from forecast import (  # noqa: E402
+    COMPACT, DATASET, FULL_FCR, RESULTS, WEATHER, WEATHER_CALENDAR, WEATHER_CALENDAR_FCR, WITH_EXAA, PeakRss,
+)
 
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -43,6 +47,8 @@ COVARIATE_SETS = {
     "full": ("load_fc", *WEATHER),
     "exaa": WITH_EXAA,
     "weather_calendar": WEATHER_CALENDAR,
+    "full_fcr": FULL_FCR,
+    "weather_calendar_fcr": WEATHER_CALENDAR_FCR,
 }
 MTUS_PER_DAY = 96
 

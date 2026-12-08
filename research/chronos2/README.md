@@ -48,6 +48,15 @@ foreach ($h in 1, 2, 3) {
 & $py research\chronos2\forecast.py --config weather_512h weather_cal_512h `
       finetuned_cal_h1 finetuned_cal_h2 finetuned_cal_h3 `
       --start 2026-10-01 --end 2026-11-24
+# FCR capacity price (D-1 09:00 / 11:00): fill the cache in the pipeline environment, rebuild the dataset
+.\forecast\Scripts\python.exe -m pipeline.fcr --start 2024-12-20 --end 2026-12-09
+& $py research\chronos2\data.py
+& $py research\chronos2\finetune.py --covariates full_fcr --learning-rate 1e-4 --steps 200 `
+      --context 512 --output results\chronos2\finetuned_full_fcr          # batch = 2 x 13 variates
+& $py research\chronos2\finetune.py --covariates weather_calendar_fcr --learning-rate 1e-4 --steps 200 `
+      --context 512 --output results\chronos2\finetuned_cal_fcr_h1        # batch = 2 x 20 variates
+& $py research\chronos2\forecast.py --config finetuned_full_fcr finetuned_cal_fcr_h1 finetuned_full `
+      finetuned_cal_h1 --start 2026-10-01 --end 2026-12-05
 & $py research\chronos2\postprocess.py --ensemble context_512h finetuned_full --biascorr main `
       --widen finetuned_full                          # ensembles, bias correction, interval recalibration
 & $py research\chronos2\evaluate.py                  # every finished run; --lstm SLOT=DIR adds LSTM forecasts
@@ -69,6 +78,7 @@ and `results/chronos2/metrics.csv|.tex`, `metrics_by_month.csv`,
 | hour (sin/cos), weekend, holiday | known future covariate | ablation `calendar` only |
 | weekday dummies (7), German public holiday | known future covariate | `finetuned_cal_h*` (`pipeline/chronos2/data.py`) |
 | EXAA DE day-ahead price | known future covariate | `data/market/exaa/prices_exaa.csv` (`exaa` configs only) |
+| German FCR capacity price, 4-hour blocks (EUR/MW / 4 = EUR/MW/h) | known future covariate | `data/market/fcr/fcr_capacity.csv` (regelleistung.net, `pipeline/fcr.py`; `*_fcr` configs only) |
 | ERA5 wind/radiation, 5 clusters | past covariate (history only) | `data/era5_icon/c5`, rows without an ICON-D2 run |
 
 Not used: AT price, ENTSO-E wind/solar generation forecasts, TTF gas and EUA
@@ -119,6 +129,8 @@ skipped, so an interrupted run resumes.
 | `weather_512h` / `weather_cal_512h` | chronos-2 | 512 h | wind (5), radiation (5) / + weekday (7), holiday; no load |
 | `finetuned_cal_h1` | LoRA like `finetuned_full` | 512 h | wind (5), radiation (5), weekday (7), holiday; no load |
 | `finetuned_cal_h2` / `_h3` | LoRA like `finetuned_full`, 192 / 288 steps | 512 h | as `finetuned_cal_h1`; made on D-2 / D-3 12:00 |
+| `finetuned_full_fcr` | LoRA like `finetuned_full` | 512 h | as `main` + FCR capacity price |
+| `finetuned_cal_fcr_h1` | LoRA like `finetuned_cal_h1` | 512 h | as `finetuned_cal_h1` + FCR capacity price |
 
 Wind power proxy: 10 m speed scaled to ~100 m (power law 1/7), cubic between
 cut-in 3 m/s and rated 12 m/s. 4096 h (16384 steps) exceeds the model's
@@ -164,6 +176,7 @@ pretraining.
 | ensemble `context_512h` + `finetuned_full` | 20.93 | 23.60 | 7.40 | 0.79 | 0.89 | 8.5 |
 | ensemble `context_512h` + `context_1024h` + `main` | 22.15 | 25.41 | 7.83 | 0.83 | 0.91 | 27.1 |
 | `main_biascorr` | 23.39 | 26.90 | 8.21 | 0.82 | 0.90 | 17.0 |
+| `finetuned_full_fcr` (+ FCR) | 21.45 | 23.28 | 7.52 | 0.73 | 0.84 | 6.9 |
 | *slot D-1 12:00 (with EXAA)* | | | | | | |
 | EXAA price as point forecast | 14.47 | 16.39 | -- | -- | -- | -- |
 | `exaa_512h` | 14.71 | 16.80 | 5.13 | 0.75 | 0.86 | 3.9 |
@@ -172,6 +185,7 @@ pretraining.
 | `weather_512h` | 25.36 | 29.44 | 8.98 | 0.77 | 0.87 | 8.0 |
 | `weather_cal_512h` | 24.64 | 28.72 | 8.63 | 0.76 | 0.87 | 9.7 |
 | **`finetuned_cal_h1`** (D-1) | **23.56** | **27.00** | **8.27** | 0.75 | 0.86 | 7.5 |
+| `finetuned_cal_fcr_h1` (D-1 09:00, + FCR) | 23.57 | 26.58 | 8.22 | 0.77 | 0.87 | 8.2 |
 | `finetuned_cal_h2` (D-2 12:00, 52 days) | 29.01 | 34.93 | 10.19 | 0.72 | 0.85 | 10.3 |
 | `finetuned_cal_h3` (D-3 12:00, 51 days) | 33.07 | 39.93 | 11.61 | 0.69 | 0.84 | 9.1 |
 
@@ -185,6 +199,20 @@ needs ~5 s per delivery day. `finetuned_cal_h2` / `_h3` miss the days whose
 ICON-D2 proxy run is missing; their weather of the later forecast days is
 the ICON-D2 run of the day before (operationally ICON-EU, a little worse),
 so their scores are slightly optimistic.
+
+The FCR capacity price (German settlement price of the FCR auction, D-1
+08:00, mapped from its six 4-hour blocks to quarter-hours) does not help.
+On 1.10.-24.11. `finetuned_full_fcr` is worse than `finetuned_full` (MAE
++0.6, CRPS +0.16) and `finetuned_cal_fcr_h1` ties `finetuned_cal_h1` (MAE
++0.01, CRPS -0.05). Extended to 7.12. (66 days, including the price spike
+of 3.12. with a mean of 558 EUR/MWh; ICON-D2 runs of the VM): MAE 25.73 ->
+27.07 and CRPS 9.60 -> 9.89 at 11:00 (FCR better on 32 of 66 days, paired
+t = +2.3 on the daily MAE), 30.03 -> 29.69 and 10.97 -> 10.82 at 09:00
+(31 of 66 days, t = -0.9). So 09:00 and 11:00 keep their models;
+`pipeline/chronos2/ensemble.py` can serve an `*_fcr` model with a fallback
+without FCR if a later retraining helps. The FCR cache covers 20.12.2024 on;
+on 28./29.10.2025 the German price is missing (only the cross-border price of
+750-3382 EUR/MW), these days are left out.
 
 Findings:
 

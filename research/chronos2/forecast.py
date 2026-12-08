@@ -20,6 +20,8 @@ Information set (checked by an assert for every value fed to the model):
 * EXAA prices for the context and for T (``exaa`` configs; auction 10:15 on
   T-1, on ENTSO-E by 11:15)
 * weekday and holiday dummies (``*_cal_*`` configs; calendar, always known)
+* German FCR capacity price for the context and for T (``*_fcr`` configs;
+  auction on T-1 08:00, results assumed public at 08:30)
 
 Configs with ``horizon_days = h > 1`` (D-2/D-3 slots) are made on T-h at
 ``forecast_clock``: the context ends with the prices of T-h, the model
@@ -52,6 +54,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from pipeline.chronos2.data import CALENDAR, calendar_covariates  # noqa: E402
 from pipeline.delivery_index import make_delivery_index  # noqa: E402
+from pipeline.fcr import FCR_PUBLISHED  # noqa: E402
 from pipeline.lear.lear_model import build_daily_mtu_matrix  # noqa: E402
 
 TZ = "Europe/Berlin"
@@ -72,6 +75,8 @@ WEATHER_POWER = [f"wind_pow_c{c}" for c in range(5)] + [f"rad_c{c}" for c in ran
 COMPACT = ("load_fc", "wind_pow_total", "rad_total")
 WITH_EXAA = ("load_fc", *WEATHER, "exaa")
 WEATHER_CALENDAR = (*WEATHER, *CALENDAR)
+FULL_FCR = ("load_fc", *WEATHER, "fcr")
+WEATHER_CALENDAR_FCR = (*WEATHER_CALENDAR, "fcr")
 
 
 @dataclass(frozen=True)
@@ -139,6 +144,13 @@ CONFIGS = {
                                   covariates=WEATHER_CALENDAR, forecast_clock=(12, 0), horizon_days=3,
                                   weather_proxy=True,
                                   note="as finetuned_cal_h1, forecast on D-3 12:00 (ICON-D2 as weather proxy)"),
+    # D-1 11:00 / 09:00 plus the FCR capacity price of T (compared with finetuned_full / finetuned_cal_h1)
+    "finetuned_full_fcr": RunConfig(model=str(RESULTS / "finetuned_full_fcr" / "model"), context_steps=2048,
+                                    covariates=FULL_FCR,
+                                    note="LoRA like finetuned_full, load + raw weather + FCR capacity price"),
+    "finetuned_cal_fcr_h1": RunConfig(model=str(RESULTS / "finetuned_cal_fcr_h1" / "model"), context_steps=2048,
+                                      covariates=WEATHER_CALENDAR_FCR,
+                                      note="LoRA like finetuned_cal_h1, plus FCR capacity price, D-1"),
 }
 
 
@@ -237,6 +249,11 @@ def build_inputs(data: pd.DataFrame, target_day: date, config: RunConfig) -> tup
                 raise ValueError(f"{target_day}: EXAA prices incomplete.")
             used = context_index.union(future_index)
             assert published_at(used, EXAA_PUBLISHED).max() <= forecast_time, "EXAA after forecast time"
+        elif column == "fcr":
+            if future[column].isna().any():
+                raise ValueError(f"{target_day}: FCR capacity prices incomplete.")
+            used = context_index.union(future_index)
+            assert published_at(used, FCR_PUBLISHED).max() <= forecast_time, "FCR after forecast time"
         else:
             if future[column].isna().any() or future["weather_era5"].max() > 0:
                 raise ValueError(f"{target_day}: no ICON-D2 forecast for the delivery day.")

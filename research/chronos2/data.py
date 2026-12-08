@@ -6,12 +6,16 @@ Sources (no new downloads):
 * ``data/market/entsoe/load_forecast.csv`` ENTSO-E day-ahead load forecast
 * ``data/market/exaa/prices_exaa.csv``     EXAA DE day-ahead price (auction
   10:15 on D-1, used as known future covariate by the ``exaa`` configs)
+* ``data/market/fcr/fcr_capacity.csv``      German FCR capacity price per
+  4-hour block in EUR/MW/h (auction D-1 08:00, ``*_fcr`` configs; filled by
+  ``python -m pipeline.fcr --start ... --end ...`` in the pipeline environment)
 * ``data/icon/c5/{u10,v10,ASWDIR_S,ASWDIFD_S}.parquet``
-  ICON-D2 06 UTC run of D-1 for delivery day D, five spatial clusters
+  ICON-D2 06 UTC run of D-1 for delivery day D, five spatial clusters (also
+  on days for which the operational slots stored further runs)
 
 The result is one regular 15-minute UTC grid stored as float32 Parquet with
-the columns ``price``, ``load_fc``, ``wind_c0..4`` (10 m wind speed, hourly
-values linearly interpolated to 15 minutes) and ``rad_c0..4`` (direct plus
+the columns ``price``, ``load_fc``, ``exaa``, ``fcr``, ``wind_c0..4`` (10 m
+wind speed, hourly values linearly interpolated to 15 minutes) and ``rad_c0..4`` (direct plus
 diffuse short-wave radiation). ``weather_issue`` keeps the ICON-D2 run of
 every timestamp so the forecast script can check its publication time.
 Gaps of up to four quarter-hours are interpolated linearly and logged;
@@ -34,6 +38,7 @@ if str(REPO_ROOT) not in sys.path:
 from pipeline.chronos2.data import CLUSTERS, combine_weather, read_market, weather_block  # noqa: E402
 
 MAX_INTERPOLATED_STEPS = 4
+ICON_RUNS = ("06", "03", "00", "09")   # run per delivery day: 06 UTC, others only if it is missing
 DEFAULT_OUTPUT = REPO_ROOT / "data" / "chronos2" / "dataset.parquet"
 
 
@@ -65,7 +70,9 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> tuple[pd.DataFrame, list[str]]
     price = read_market(repo_root / "data/market/entsoe/prices_da.csv", "price_da")
     load = read_market(repo_root / "data/market/entsoe/load_forecast.csv", "load_fc")
     exaa = read_market(repo_root / "data/market/exaa/prices_exaa.csv", "price_exaa")
-    icon = weather_block(repo_root / "data/icon/c5")
+    fcr_path = repo_root / "data/market/fcr/fcr_capacity.csv"
+    fcr = read_market(fcr_path, "fcr") if fcr_path.is_file() else None
+    icon = weather_block(repo_root / "data/icon/c5", ICON_RUNS)
     era5 = weather_block(repo_root / "data/era5_icon/c5")
 
     start = min(price.index.min(), load.index.min())
@@ -75,6 +82,7 @@ def build_dataset(repo_root: Path = REPO_ROOT) -> tuple[pd.DataFrame, list[str]]
     frame["price"] = price.reindex(grid)
     frame["load_fc"] = load.reindex(grid)
     frame["exaa"] = exaa.reindex(grid)
+    frame["fcr"] = fcr.reindex(grid) if fcr is not None else np.nan
 
     # ICON-D2 forecasts where stored; ERA5 reanalysis only for past days
     # without a stored run (history for long contexts and fine-tuning). ERA5
@@ -112,6 +120,7 @@ def main() -> None:
     print(f"price  {frame['price'].dropna().index.min()} .. {frame['price'].dropna().index.max()}")
     print(f"load   {frame['load_fc'].dropna().index.min()} .. {frame['load_fc'].dropna().index.max()}")
     print(f"exaa   {frame['exaa'].dropna().index.min()} .. {frame['exaa'].dropna().index.max()}")
+    print(f"fcr    {frame['fcr'].dropna().index.min()} .. {frame['fcr'].dropna().index.max()}")
     print(f"weather {weather.min()} .. {weather.max()}")
     print(f"interpolated gaps: {len(log)} (see {args.output.with_suffix('.interpolation.log').name})")
 

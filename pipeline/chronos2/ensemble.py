@@ -8,6 +8,11 @@
   slot's weather (ICON-D2, at D-2/D-3 ICON-EU) and weekday/holiday dummies,
   no load forecast (not published before these deadlines), and forecast the
   ``horizon_days`` days from the last known prices to the target day.
+* FCR capacity price (``*_fcr`` covariates, ``pipeline.fcr``): supported but
+  not used by any slot (it did not improve the 09:00/11:00 backtest, see
+  research/chronos2/README.md). A slot model with FCR needs a ``fallback``
+  without it: the FCR auction of the target day closes on D-1 08:00, and if
+  its results are not public before the slot's cut-off, the fallback runs.
 
 The slot's LSTM forecast (mean of three members, persistence residual
 quantiles) and the fine-tuned Chronos-2 forecast are averaged per MTU: the
@@ -63,6 +68,15 @@ class ChronosModel:
     covariates: str         # covariate set of pipeline.chronos2.infer
     horizon_days: int = 1   # days from the last known prices to the target day
     chronos_only: bool = False
+    fallback: Optional["ChronosModel"] = None   # same slot without FCR if FCR is unavailable
+
+    @property
+    def uses_fcr(self) -> bool:
+        return self.covariates.endswith("_fcr")
+
+    @property
+    def uses_load(self) -> bool:
+        return not self.covariates.startswith("weather_calendar")
 
 
 # Which Chronos-2 model serves which slot.
@@ -166,9 +180,14 @@ def run_chronos(
     icon_eu_dirs: Sequence[Path] = (),
     icon_eu_runs: Sequence[str] = (),
     icon_eu_ready_minutes: Optional[float] = None,
+    fcr_csv: Optional[Path] = None,
+    model: Optional[ChronosModel] = None,
 ) -> tuple[pd.DataFrame, dict]:
-    """Run ``pipeline.chronos2.infer`` in the Chronos environment; return its forecast."""
-    model = SLOT_MODELS[slot]
+    """Run ``pipeline.chronos2.infer`` in the Chronos environment; return its forecast.
+
+    ``model`` overrides the slot's model (its FCR fallback).
+    """
+    model = model or SLOT_MODELS[slot]
     python = chronos_python(repo_root)
     if not python.is_file():
         raise FileNotFoundError(f"Chronos-2 interpreter not found: {python} (set CHRONOS2_PYTHON).")
@@ -184,7 +203,7 @@ def run_chronos(
         "--icon-ready-minutes", f"{icon_ready_minutes:g}", "--output", str(output_csv),
         "--horizon-days", str(model.horizon_days),
     ]
-    if model.covariates != "weather_calendar":
+    if model.uses_load:
         if load_csv is None:
             raise ValueError(f"The {model.covariates} Chronos-2 model needs the load cache.")
         command += ["--load-csv", str(load_csv)]
@@ -198,6 +217,10 @@ def run_chronos(
         if exaa_csv is None:
             raise ValueError("The EXAA Chronos-2 model needs the EXAA cache.")
         command += ["--exaa-csv", str(exaa_csv)]
+    if model.uses_fcr:
+        if fcr_csv is None:
+            raise ValueError(f"The {model.covariates} Chronos-2 model needs the FCR cache.")
+        command += ["--fcr-csv", str(fcr_csv)]
     if era5_dir is not None:
         command += ["--era5-dir", str(era5_dir)]
     env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}

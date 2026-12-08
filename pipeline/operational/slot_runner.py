@@ -51,6 +51,8 @@ import pandas as pd
 from pipeline.chronos2 import ensemble as chronos_ensemble
 from pipeline.market_cache import load_or_fetch_frame
 from pipeline.delivery_index import validate_delivery_index
+from pipeline.fcr import CACHE_NAME as FCR_CACHE_NAME
+from pipeline.fcr import fetch_fcr
 from pipeline.dwd_history import consolidated_delivery_available, load_consolidated_dwd
 from pipeline.lear.lear_model import (
     build_dwd_features,
@@ -86,6 +88,11 @@ ICON_D2_HISTORY_RUNS = ("06", "09", "03", "00")
 ICON_EU_HISTORY_RUNS = ("06", "00", "12", "18")
 EXAA_FALLBACK_SLOT = "d1_1100"
 EXAA_STOP_BEFORE_DEADLINE = timedelta(minutes=15)
+# FCR capacity prices (Chronos-2 FCR models): polled until 15 min before the
+# deadline, then the slot's Chronos model without FCR runs.
+FCR_STOP_BEFORE_DEADLINE = timedelta(minutes=15)
+FCR_RETRY_SECONDS = 60
+FCR_CONTEXT_DAYS = 23   # covers the 2048-step (21.3-day) Chronos context
 
 
 class ExaaUnavailableError(RuntimeError):
@@ -348,6 +355,36 @@ def load_slot_market_data(
             # Pretraining: historical gaps stay NaN and those days are skipped.
             load =base._fetch_retry("ENTSO-E load forecast", lambda: load_frame(False), retry_seconds=retry)
     return prices, exaa, load
+
+
+def fcr_cache_file(config: OperationalConfig) -> Path:
+    """FCR cache next to the other market caches (``data/market/fcr``)."""
+    return config.exaa_price_cache_dir.parent / "fcr" / FCR_CACHE_NAME
+
+
+def load_fcr(config: OperationalConfig, spec: SlotSpec, target_date: date) -> Path:
+    """Update the FCR cache for the Chronos context and the target day; return its path.
+
+    The target day must be complete; it is polled every ``FCR_RETRY_SECONDS``
+    until ``FCR_STOP_BEFORE_DEADLINE`` before the slot deadline. Context days
+    may stay missing (Chronos-2 masks them).
+    """
+    tz = config.timezone
+    path = fcr_cache_file(config)
+    start = base._timestamp(target_date - timedelta(days=FCR_CONTEXT_DAYS), tz)
+    target = base._timestamp(target_date, tz)
+
+    def frame() -> pd.DataFrame:
+        cached = load_or_fetch_frame(
+            path, start, target, lambda first, last: fetch_fcr(first, last, target_tz=tz),
+            timezone=tz, allow_incomplete=True,
+        )
+        return base._require_complete_delivery_day(cached, target_date, tz, "FCR capacity prices")
+
+    stop = spec.deadline_at(target_date, tz) - FCR_STOP_BEFORE_DEADLINE
+    attempts = max(1, int((stop - _now()).total_seconds() // FCR_RETRY_SECONDS) + 1)
+    base._fetch_retry("FCR capacity prices", frame, attempts=attempts, retry_seconds=FCR_RETRY_SECONDS)
+    return path
 
 
 # ====================================================================
@@ -646,7 +683,22 @@ def _with_chronos(
     base._atomic_frame(output_dir / f"{stem}_lstm.csv", forecast, index=True)
     base._atomic_frame(output_dir / f"{stem}_lstm_quantiles.csv", quantile_forecast, index=True)
     model = chronos_ensemble.SLOT_MODELS[spec.name]
+    fcr_fallback = None
     try:
+        fcr_csv = None
+        if model.uses_fcr:
+            try:
+                fcr_csv = load_fcr(config, spec, target_date)
+            except Exception as exc:  # noqa: BLE001 - run the model without FCR
+                if model.fallback is None:
+                    raise
+                fcr_fallback = base._exception_summary(exc)
+                print(
+                    f"WARNING: FCR capacity prices unavailable ({fcr_fallback}); "
+                    f"Chronos-2 {model.fallback.slot} without FCR",
+                    flush=True,
+                )
+                model = model.fallback
         if model.horizon_days != spec.horizon_days:
             raise ValueError(
                 f"Chronos-2 model {model.slot} forecasts {model.horizon_days} day(s), slot needs {spec.horizon_days}."
@@ -678,6 +730,8 @@ def _with_chronos(
             icon_eu_dirs=icon_eu_dirs,
             icon_eu_runs=icon_eu_runs,
             icon_eu_ready_minutes=ICON_EU_READY_AFTER.total_seconds() / 60,
+            fcr_csv=fcr_csv,
+            model=model,
         )
         only_until = chronos_ensemble.chronos_only_until_hour()
         weights = chronos_ensemble.mtu_weights(forecast.index, weight, only_until)
@@ -701,6 +755,7 @@ def _with_chronos(
         "covariates": model.covariates,
         "horizon_days": model.horizon_days,
         "chronos_only": model.chronos_only,
+        "fcr_fallback": fcr_fallback,
         "weight_chronos2": weight,
         "weight_lstm": 1 - weight,
         "chronos2_only_until_hour": only_until,
@@ -932,12 +987,15 @@ def main(argv: Optional[Sequence[str]] = None, repo_root: Optional[Path] = None)
                     print(f"  {name}: {store.root} [{state}]")
                 if chronos_ensemble.enabled_for(spec.name):
                     model = chronos_ensemble.SLOT_MODELS[spec.name]
-                    directory = chronos_ensemble.model_dir(config.repo_root, model.slot)
-                    ready = (directory / "adapter_config.json").is_file()
-                    print(
-                        f"  chronos2: {directory} [{'ok' if ready else 'MISSING'}], "
-                        f"weight {chronos_ensemble.chronos_weight(spec.name):.2f}"
-                    )
+                    for role, candidate in (("chronos2", model), ("  without FCR", model.fallback)):
+                        if candidate is None:
+                            continue
+                        directory = chronos_ensemble.model_dir(config.repo_root, candidate.slot)
+                        ready = (directory / "adapter_config.json").is_file()
+                        print(
+                            f"  {role}: {directory} ({candidate.covariates}) [{'ok' if ready else 'MISSING'}]"
+                            + (f", weight {chronos_ensemble.chronos_weight(spec.name):.2f}" if candidate is model else "")
+                        )
                 print(f"  submit: {submit}")
                 continue
             if not args.no_wait and args.target_date is None:

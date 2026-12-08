@@ -9,8 +9,9 @@ Inputs are read from the pipeline caches (which the slot run has just
 updated), so the operational forecast sees exactly what the LSTMs see. Every
 value fed to the model must have been published at ``--forecast-time`` (the
 time of the run, or the deadline when a past day is recomputed): prices of
-day X at X-1 12:45, the load forecast at X-1 10:00, EXAA at X-1 11:15, ICON
-runs ``--icon-ready-minutes`` after their start, ERA5 (context only) six days
+day X at X-1 12:45, the load forecast at X-1 10:00, EXAA at X-1 11:15, the
+FCR capacity price (``*_fcr`` sets, ``pipeline.fcr``) at X-1 08:30, ICON runs
+``--icon-ready-minutes`` after their start, ERA5 (context only) six days
 after real time. Weekday and holiday dummies (``weather_calendar``) follow
 from the calendar. Writes ``--output`` (``delivery_date, mtu, y_pred, q0.010
 ... q0.990``, 96 local MTUs) and the same path with ``.json`` (run metadata).
@@ -48,6 +49,7 @@ from pipeline.chronos2.data import (  # noqa: E402
     weather_block,
 )
 from pipeline.delivery_index import make_delivery_index  # noqa: E402
+from pipeline.fcr import FCR_PUBLISHED  # noqa: E402
 from pipeline.lear.lear_model import build_daily_mtu_matrix  # noqa: E402
 
 TZ = "Europe/Berlin"
@@ -58,6 +60,9 @@ COVARIATE_SETS = {
     "exaa": ("load_fc", *WEATHER, "exaa"),
     # D-1 07:00/09:00, D-2/D-3 12:00: no load forecast is published before these deadlines
     "weather_calendar": (*WEATHER, *CALENDAR),
+    # D-1 11:00 / 09:00 plus the FCR capacity price of the target day (auction on D-1 08:00)
+    "full_fcr": ("load_fc", *WEATHER, "fcr"),
+    "weather_calendar_fcr": (*WEATHER, *CALENDAR, "fcr"),
 }
 # Value of delivery day X is public at X + offset, clock (Europe/Berlin).
 PRICE_PUBLISHED = (timedelta(days=-1), (12, 45))
@@ -102,6 +107,10 @@ def build_inputs(args: argparse.Namespace) -> tuple[dict, pd.DatetimeIndex, dict
         frame["load_fc"] = read_market(args.load_csv, "load_fc").reindex(grid)
     if "exaa" in covariates:
         frame["exaa"] = read_market(args.exaa_csv, "price_exaa").reindex(grid)
+    if "fcr" in covariates:
+        if args.fcr_csv is None:
+            raise ValueError("--fcr-csv is required for these covariates.")
+        frame["fcr"] = read_market(args.fcr_csv, "fcr").reindex(grid)
     if any(c in CALENDAR for c in covariates):
         frame = frame.join(calendar_covariates(grid))
     # Only runs published at the forecast time; per delivery day the first of
@@ -135,7 +144,7 @@ def build_inputs(args: argparse.Namespace) -> tuple[dict, pd.DatetimeIndex, dict
     # Leakage checks: everything was published at the forecast time.
     known = context["price"].notna()
     assert published_at(context_index[known], PRICE_PUBLISHED).max() <= forecast_time, "price after forecast time"
-    for column, rule in (("load_fc", LOAD_PUBLISHED), ("exaa", EXAA_PUBLISHED)):
+    for column, rule in (("load_fc", LOAD_PUBLISHED), ("exaa", EXAA_PUBLISHED), ("fcr", FCR_PUBLISHED)):
         if column in covariates:
             used = frame.index[frame[column].notna()]
             assert published_at(used, rule).max() <= forecast_time, f"{column} after forecast time"
@@ -193,6 +202,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--price-csv", type=Path, required=True)
     parser.add_argument("--load-csv", type=Path, help="required for the full and exaa covariates")
     parser.add_argument("--exaa-csv", type=Path)
+    parser.add_argument("--fcr-csv", type=Path, help="FCR capacity price cache (pipeline.fcr)")
     parser.add_argument("--icon-dir", type=Path, required=True)
     parser.add_argument("--era5-dir", type=Path)
     parser.add_argument("--runs", nargs="+", default=["06", "09", "03", "00"],

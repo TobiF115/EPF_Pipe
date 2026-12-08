@@ -3,8 +3,9 @@
 Only pandas/numpy, so it imports in both environments. All series are on a
 regular 15-minute UTC grid:
 
-* ``price`` / ``load_fc`` / ``exaa``: ENTSO-E day-ahead price, load forecast
-  and EXAA price caches (``timestamp,<column>`` CSV files)
+* ``price`` / ``load_fc`` / ``exaa`` / ``fcr``: ENTSO-E day-ahead price, load
+  forecast, EXAA price and FCR capacity price caches (``timestamp,<column>``
+  CSV files; ``fcr`` from ``pipeline.fcr``, EUR/MW/h per 4-hour block)
 * ``wind_c0..4``: 10 m wind speed per cluster (hourly ICON values, linear in
   time within each run), ``rad_c0..4``: direct + diffuse radiation
 * ``weather_issue``: start of the ICON run of every timestamp (UTC); ERA5
