@@ -1,0 +1,249 @@
+{
+  "target_date": "2026-12-02",
+  "slot": "d1_1100",
+  "models": "d1_1100",
+  "deadline": "2026-12-01T11:00:00+01:00",
+  "inputs": {
+    "price_lags_days": [
+      1,
+      2,
+      7
+    ],
+    "exaa": false,
+    "load_mode": "required",
+    "load_substitute": null,
+    "weather_model": "icon-d2",
+    "weather_run": "2026-12-01 06 UTC",
+    "target_day_weather": "ICON-D2 06Z D-1"
+  },
+  "members": {
+    "pretrained_only": {
+      "state_covers_through": "2026-11-13",
+      "updates_this_run": [],
+      "bias_correction_days": 26,
+      "mean_eur_per_mwh": 219.24346221324308
+    },
+    "rolling_window": {
+      "state_covers_through": "2026-12-01",
+      "updates_this_run": [
+        {
+          "covers_through": "2026-11-14",
+          "kind": "updated"
+        },
+        {
+          "covers_through": "2026-11-15",
+          "kind": "updated"
+        },
+        {
+          "covers_through": "2026-11-16",
+          "kind": "updated"
+        },
+        {
+          "covers_through": "2026-11-17",
+          "kind": "updated"
+        },
+        {
+          "covers_through": "2026-11-18",
+          "kind": "updated"
+        },
+        {
+          "covers_through": "2026-11-19",
+          "kind": "updated"
+        },
+        {
+          "covers_through": "2026-11-20",
+          "kind": "updated"
+        },
+        {
+          "covers_through": "2026-11-21",
+          "kind": "skipped",
+          "reason": "2026-11-21 itself has incomplete inputs or prices"
+        },
+        {
+          "covers_through": "2026-11-22",
+          "kind": "skipped",
+          "reason": "2026-11-22 itself has incomplete inputs or prices"
+        },
+        {
+          "covers_through": "2026-11-23",
+          "kind": "updated"
+        },
+        {
+          "covers_through": "2026-11-24",
+          "kind": "updated"
+        },
+        {
+          "covers_through": "2026-11-25",
+          "kind": "updated"
+        },
+        {
+          "covers_through": "2026-11-26",
+          "kind": "updated"
+        },
+        {
+          "covers_through": "2026-11-27",
+          "kind": "updated"
+        },
+        {
+          "covers_through": "2026-11-28",
+          "kind": "updated"
+        },
+        {
+          "covers_through": "2026-11-29",
+          "kind": "updated"
+        },
+        {
+          "covers_through": "2026-11-30",
+          "kind": "updated"
+        },
+        {
+          "covers_through": "2026-12-01",
+          "kind": "updated"
+        }
+      ],
+      "bias_correction_days": 26,
+      "mean_eur_per_mwh": 218.45608300125107
+    },
+    "adaptive": {
+      "state_covers_through": "2026-12-01",
+      "updates_this_run": [
+        {
+          "covers_through": "2026-11-14",
+          "kind": "rejected"
+        },
+        {
+          "covers_through": "2026-11-15",
+          "kind": "accepted"
+        },
+        {
+          "covers_through": "2026-11-16",
+          "kind": "rejected"
+        },
+        {
+          "covers_through": "2026-11-17",
+          "kind": "accepted"
+        },
+        {
+          "covers_through": "2026-11-18",
+          "kind": "accepted"
+        },
+        {
+          "covers_through": "2026-11-19",
+          "kind": "rejected"
+        },
+        {
+          "covers_through": "2026-11-20",
+          "kind": "accepted"
+        },
+        {
+          "covers_through": "2026-11-21",
+          "kind": "skipped",
+          "reason": "2026-11-21 itself has incomplete inputs or prices"
+        },
+        {
+          "covers_through": "2026-11-22",
+          "kind": "skipped",
+          "reason": "2026-11-22 itself has incomplete inputs or prices"
+        },
+        {
+          "covers_through": "2026-11-23",
+          "kind": "rejected"
+        },
+        {
+          "covers_through": "2026-11-24",
+          "kind": "accepted"
+        },
+        {
+          "covers_through": "2026-11-25",
+          "kind": "rejected"
+        },
+        {
+          "covers_through": "2026-11-26",
+          "kind": "rejected"
+        },
+        {
+          "covers_through": "2026-11-27",
+          "kind": "accepted"
+        },
+        {
+          "covers_through": "2026-11-28",
+          "kind": "accepted"
+        },
+        {
+          "covers_through": "2026-11-29",
+          "kind": "accepted"
+        },
+        {
+          "covers_through": "2026-11-30",
+          "kind": "accepted"
+        },
+        {
+          "covers_through": "2026-12-01",
+          "kind": "accepted"
+        }
+      ],
+      "bias_correction_days": 26,
+      "mean_eur_per_mwh": 218.41094852773642
+    }
+  },
+  "config": {
+    "pretrain": {
+      "hidden_units": 32,
+      "train_days": null,
+      "min_training_days": 7,
+      "max_epochs": 400,
+      "patience": 40,
+      "learning_rate": 0.003,
+      "fine_tune_fraction": 0.3,
+      "fine_tune_learning_rate": 0.0005,
+      "l2": 0.0001,
+      "validation_fraction": 0.2,
+      "random_seed": 42,
+      "batch_size": 32,
+      "lr_decay_step_epochs": 10,
+      "lr_decay_factor": 0.5,
+      "forget_gate_bias": 1.0,
+      "gradient_clip_norm": 5.0
+    },
+    "loss": {
+      "jsd_weight": 0.001,
+      "smoothness_weight": 0.03
+    },
+    "bias_window_days": 28,
+    "max_catch_up_days": 120,
+    "update_epochs": 10,
+    "update_learning_rate": 1e-05,
+    "window_days": 7,
+    "min_window_days": 5,
+    "validation_days": 6,
+    "min_validation_days": 3,
+    "acceptance_margin": 0.0
+  },
+  "quantile_method": {
+    "method": "pooled_empirical_persistence_residuals",
+    "lag_days": 1,
+    "calibration_window_days": 60,
+    "minimum_complete_days": 14,
+    "complete_calibration_days": 35,
+    "calibration_observations": 3360,
+    "calibration_start": "2026-10-03",
+    "calibration_end": "2026-12-01",
+    "target_excluded_from_calibration": true,
+    "median_centered": true,
+    "quantiles": [
+      0.025,
+      0.25,
+      0.5,
+      0.75,
+      0.975
+    ]
+  },
+  "submission_requested": false,
+  "point_challenge": "2",
+  "quantile_challenge": "8",
+  "forecast_summary_eur_per_mwh": {
+    "min": 147.61255146714416,
+    "mean": 218.70349791407685,
+    "max": 269.73368285495604
+  }
+}

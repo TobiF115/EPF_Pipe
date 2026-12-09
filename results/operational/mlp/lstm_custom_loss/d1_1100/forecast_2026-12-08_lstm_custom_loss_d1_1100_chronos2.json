@@ -1,0 +1,46 @@
+{
+  "forecast_time": "2026-12-07T01:30:29.482640-08:00",
+  "context_start_utc": "2026-11-16T15:00:00+00:00",
+  "horizon_days": 1,
+  "target_weather_run_utc": "2026-12-07T06:00:00+00:00",
+  "forecast_day_weather_runs_utc": {
+    "2026-12-08": "2026-12-07T06:00:00+00:00"
+  },
+  "context_missing_share": {
+    "price": 0.0,
+    "load_fc": 0.0,
+    "wind_c0": 0.0938,
+    "wind_c1": 0.0938,
+    "wind_c2": 0.0938,
+    "wind_c3": 0.0938,
+    "wind_c4": 0.0938,
+    "rad_c0": 0.0938,
+    "rad_c1": 0.0938,
+    "rad_c2": 0.0938,
+    "rad_c3": 0.0938,
+    "rad_c4": 0.0938
+  },
+  "context_era5_share": 0.0,
+  "model_dir": "C:\\Users\\utlsg\\EPF_Pipe\\results\\operational\\chronos2\\d1_1100\\model",
+  "covariates_set": "full",
+  "covariates": [
+    "load_fc",
+    "wind_c0",
+    "wind_c1",
+    "wind_c2",
+    "wind_c3",
+    "wind_c4",
+    "rad_c0",
+    "rad_c1",
+    "rad_c2",
+    "rad_c3",
+    "rad_c4"
+  ],
+  "context_steps": 2048,
+  "target_date": "2026-12-08",
+  "model_load_seconds": 1.64,
+  "predict_seconds": 1.48,
+  "total_seconds": 11.55,
+  "mean_eur_per_mwh": 291.08620325724286,
+  "finished_at": "2026-12-07T01:30:43.890287-08:00"
+}

@@ -1,0 +1,167 @@
+{
+  "target_date": "2026-12-08",
+  "slot": "d1_1100",
+  "models": "d1_1100",
+  "deadline": "2026-12-07T11:00:00+01:00",
+  "inputs": {
+    "price_lags_days": [
+      1,
+      2,
+      7
+    ],
+    "exaa": false,
+    "load_mode": "required",
+    "weather_model": "icon-d2",
+    "weather_run": "2026-12-07 06 UTC",
+    "target_day_weather": "ICON-D2 06Z D-1"
+  },
+  "members": {
+    "pretrained_only": {
+      "state_covers_through": "2026-11-13",
+      "updates_this_run": [],
+      "bias_correction_days": 26,
+      "mean_eur_per_mwh": 330.67281958244195
+    },
+    "rolling_window": {
+      "state_covers_through": "2026-12-07",
+      "updates_this_run": [
+        {
+          "covers_through": "2026-12-07",
+          "kind": "updated"
+        }
+      ],
+      "bias_correction_days": 26,
+      "mean_eur_per_mwh": 326.2578178161864
+    },
+    "adaptive": {
+      "state_covers_through": "2026-12-07",
+      "updates_this_run": [
+        {
+          "covers_through": "2026-12-07",
+          "kind": "rejected"
+        }
+      ],
+      "bias_correction_days": 26,
+      "mean_eur_per_mwh": 329.47553367503207
+    }
+  },
+  "chronos2_ensemble": {
+    "used": true,
+    "model": "d1_1100",
+    "covariates": "full",
+    "horizon_days": 1,
+    "chronos_only": false,
+    "weight_chronos2": 0.8,
+    "weight_lstm": 0.19999999999999996,
+    "chronos2_only_until_hour": 6,
+    "combination": "weighted mean of point (LSTM mean, Chronos median) and of each quantile; Chronos alone in the delivery hours before chronos2_only_until_hour",
+    "lstm_mean_eur_per_mwh": 328.8020570245535,
+    "chronos2_mean_eur_per_mwh": 291.08620325724286,
+    "chronos2": {
+      "forecast_time": "2026-12-07T01:30:29.482640-08:00",
+      "context_start_utc": "2026-11-16T15:00:00+00:00",
+      "horizon_days": 1,
+      "target_weather_run_utc": "2026-12-07T06:00:00+00:00",
+      "forecast_day_weather_runs_utc": {
+        "2026-12-08": "2026-12-07T06:00:00+00:00"
+      },
+      "context_missing_share": {
+        "price": 0.0,
+        "load_fc": 0.0,
+        "wind_c0": 0.0938,
+        "wind_c1": 0.0938,
+        "wind_c2": 0.0938,
+        "wind_c3": 0.0938,
+        "wind_c4": 0.0938,
+        "rad_c0": 0.0938,
+        "rad_c1": 0.0938,
+        "rad_c2": 0.0938,
+        "rad_c3": 0.0938,
+        "rad_c4": 0.0938
+      },
+      "context_era5_share": 0.0,
+      "model_dir": "C:\\Users\\utlsg\\EPF_Pipe\\results\\operational\\chronos2\\d1_1100\\model",
+      "covariates_set": "full",
+      "covariates": [
+        "load_fc",
+        "wind_c0",
+        "wind_c1",
+        "wind_c2",
+        "wind_c3",
+        "wind_c4",
+        "rad_c0",
+        "rad_c1",
+        "rad_c2",
+        "rad_c3",
+        "rad_c4"
+      ],
+      "context_steps": 2048,
+      "target_date": "2026-12-08",
+      "model_load_seconds": 1.64,
+      "predict_seconds": 1.48,
+      "total_seconds": 11.55,
+      "mean_eur_per_mwh": 291.08620325724286,
+      "finished_at": "2026-12-07T01:30:43.890287-08:00"
+    }
+  },
+  "config": {
+    "pretrain": {
+      "hidden_units": 32,
+      "train_days": null,
+      "min_training_days": 7,
+      "max_epochs": 400,
+      "patience": 40,
+      "learning_rate": 0.003,
+      "fine_tune_fraction": 0.3,
+      "fine_tune_learning_rate": 0.0005,
+      "l2": 0.0001,
+      "validation_fraction": 0.2,
+      "random_seed": 42,
+      "batch_size": 32,
+      "lr_decay_step_epochs": 10,
+      "lr_decay_factor": 0.5,
+      "forget_gate_bias": 1.0,
+      "gradient_clip_norm": 5.0
+    },
+    "loss": {
+      "jsd_weight": 0.001,
+      "smoothness_weight": 0.03
+    },
+    "bias_window_days": 28,
+    "max_catch_up_days": 120,
+    "update_epochs": 10,
+    "update_learning_rate": 1e-05,
+    "window_days": 7,
+    "min_window_days": 5,
+    "validation_days": 6,
+    "min_validation_days": 3,
+    "acceptance_margin": 0.0
+  },
+  "quantile_method": {
+    "method": "pooled_empirical_persistence_residuals",
+    "lag_days": 1,
+    "calibration_window_days": 60,
+    "minimum_complete_days": 14,
+    "complete_calibration_days": 35,
+    "calibration_observations": 3360,
+    "calibration_start": "2026-10-09",
+    "calibration_end": "2026-12-07",
+    "target_excluded_from_calibration": true,
+    "median_centered": true,
+    "quantiles": [
+      0.025,
+      0.25,
+      0.5,
+      0.75,
+      0.975
+    ]
+  },
+  "submission_requested": true,
+  "point_challenge": "2",
+  "quantile_challenge": "8",
+  "forecast_summary_eur_per_mwh": {
+    "min": 170.32022094726562,
+    "mean": 296.5525869120593,
+    "max": 418.9101904739771
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "target_date": "2026-12-04",
+  "slot": "d1_1100",
+  "models": "d1_1100",
+  "deadline": "2026-12-03T11:00:00+01:00",
+  "inputs": {
+    "price_lags_days": [
+      1,
+      2,
+      7
+    ],
+    "exaa": false,
+    "load_mode": "required",
+    "weather_model": "icon-d2",
+    "weather_run": "2026-12-03 03 UTC",
+    "target_day_weather": "ICON-D2 03Z D-1"
+  },
+  "members": {
+    "pretrained_only": {
+      "state_covers_through": "2026-11-13",
+      "updates_this_run": [],
+      "bias_correction_days": 26,
+      "mean_eur_per_mwh": 476.52866586877053
+    },
+    "rolling_window": {
+      "state_covers_through": "2026-12-03",
+      "updates_this_run": [
+        {
+          "covers_through": "2026-12-03",
+          "kind": "updated"
+        }
+      ],
+      "bias_correction_days": 26,
+      "mean_eur_per_mwh": 470.7758281074086
+    },
+    "adaptive": {
+      "state_covers_through": "2026-12-03",
+      "updates_this_run": [
+        {
+          "covers_through": "2026-12-03",
+          "kind": "rejected"
+        }
+      ],
+      "bias_correction_days": 26,
+      "mean_eur_per_mwh": 470.70035531571574
+    }
+  },
+  "config": {
+    "pretrain": {
+      "hidden_units": 32,
+      "train_days": null,
+      "min_training_days": 7,
+      "max_epochs": 400,
+      "patience": 40,
+      "learning_rate": 0.003,
+      "fine_tune_fraction": 0.3,
+      "fine_tune_learning_rate": 0.0005,
+      "l2": 0.0001,
+      "validation_fraction": 0.2,
+      "random_seed": 42,
+      "batch_size": 32,
+      "lr_decay_step_epochs": 10,
+      "lr_decay_factor": 0.5,
+      "forget_gate_bias": 1.0,
+      "gradient_clip_norm": 5.0
+    },
+    "loss": {
+      "jsd_weight": 0.001,
+      "smoothness_weight": 0.03
+    },
+    "bias_window_days": 28,
+    "max_catch_up_days": 120,
+    "update_epochs": 10,
+    "update_learning_rate": 1e-05,
+    "window_days": 7,
+    "min_window_days": 5,
+    "validation_days": 6,
+    "min_validation_days": 3,
+    "acceptance_margin": 0.0
+  },
+  "quantile_method": {
+    "method": "pooled_empirical_persistence_residuals",
+    "lag_days": 1,
+    "calibration_window_days": 60,
+    "minimum_complete_days": 14,
+    "complete_calibration_days": 35,
+    "calibration_observations": 3360,
+    "calibration_start": "2026-10-05",
+    "calibration_end": "2026-12-03",
+    "target_excluded_from_calibration": true,
+    "median_centered": true,
+    "quantiles": [
+      0.025,
+      0.25,
+      0.5,
+      0.75,
+      0.975
+    ]
+  },
+  "submission_requested": true,
+  "point_challenge": "2",
+  "quantile_challenge": "8",
+  "forecast_summary_eur_per_mwh": {
+    "min": 260.1843456411904,
+    "mean": 472.66828309729823,
+    "max": 754.6322490843571
+  }
+}
