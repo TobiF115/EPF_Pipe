@@ -118,10 +118,12 @@ model (`pipeline/chronos2/`, models in
 `results/operational/chronos2/<slot>/model`): point = (1 - w) x LSTM point +
 w x Chronos median, every quantile the same weighted mean of both quantiles at
 that level; in the delivery hours 00:00-06:00 (MTUs 1-24), where the LSTMs are
-weak, Chronos alone. Since 2026-12-07 w = 1 in both slots (before: 0.8 at
-11:00, 0.6 at 12:00), i.e. Chronos-2 alone and the LSTMs only as fallback;
-`CHRONOS2_WEIGHT_D1_1100` / `CHRONOS2_WEIGHT_D1_1200` below 1 bring the
-ensemble back. On 8
+weak, Chronos alone. Since 2026-12-09 w = 0.7 at 11:00 and 1 at 12:00
+(Chronos-2 alone, LSTMs only as fallback); 2026-12-07 to 12-09 1 in both
+slots, before 0.8 at 11:00 and 0.6 at 12:00. `CHRONOS2_WEIGHT_D1_1100` /
+`CHRONOS2_WEIGHT_D1_1200` change the weights. The 0.7 at 11:00 comes with the
+median bias correction of the LSTMs (below): on 24 days 14.11.-9.12.2026
+without 3.12. RMSE 42.3 against 45.0 for Chronos-2 alone. On 8
 November days with stored LSTM forecasts Chronos-2 alone had MAE 19.0 / 16.6
 against 41.4 / 26.6 for the LSTMs (11:00 / 12:00); on 5 December 15.5 / 17.1
 against 101.5 / 41.0 (without EXAA the LSTMs stayed at the level of the two
@@ -132,10 +134,24 @@ Python environment (~15 s per slot including model load); if it fails,
 the slot submits the LSTMs alone and logs a warning. Outputs next to the
 ensemble: `*_lstm.csv`, `*_lstm_quantiles.csv`, `*_chronos2.csv/.json`; the
 slot JSON records the weights under `chronos2_ensemble`. Switches:
-`CHRONOS2_ENSEMBLE`, `CHRONOS2_WEIGHT_D1_1100` (1, also the 12:00 no-EXAA
+`CHRONOS2_ENSEMBLE`, `CHRONOS2_WEIGHT_D1_1100` (0.7, also the 12:00 no-EXAA
 fallback), `CHRONOS2_WEIGHT_D1_1200` (1), `CHRONOS2_ONLY_UNTIL_HOUR` (6),
 `CHRONOS2_PYTHON` (see `.env.example`).
 Backtest and fine-tuning: `research/chronos2/README.md`.
+
+### LSTM bias correction
+
+Every LSTM member shifts its forecast per MTU by the residuals (arcsinh
+space) of the last 28 complete days with known prices. Since 2026-12-09 by
+their median (`CustomLossLSTMConfig.bias_statistic = "median"`): forecast =
+c + s * sinh(yhat + median(r)). Before, the mean of c + s * sinh(yhat + r)
+over the residuals: sinh grows exponentially, so one spike day lifted the
+forecast of its MTUs for four weeks. Re-forecast of `pretrained_only` in all
+eight slots (14.11.-9.12.2026, 21-24 days, without the 3.12. spike): RMSE
+-5 to -14 % (e.g. 11:00 60.2 -> 53.6, 12:00 40.9 -> 35.3), bias +14..+23 ->
+-5..+13 EUR/MWh; with the 3.12. -1 to -4 %. Shorter windows (7, 14 days) were
+worse with either statistic; the old mean correction was worse than no
+correction in six of eight slots.
 
 ## Chronos-2 alone (D-3/D-2 12:00, D-1 07:00 and 09:00)
 

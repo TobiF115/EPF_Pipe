@@ -9,11 +9,12 @@ Every slot owns three members (pretrained only, rolling window, adaptive)
 and submits the mean of their point forecasts plus pooled persistence
 residual quantiles (persistence lag = slot horizon). Inputs per slot:
 ``pipeline/lstm_custom_loss/slots/spec.py``. The D-1 11:00 and 12:00 slots
-submit a fine-tuned Chronos-2 model with load forecast (12:00: + EXAA) alone
-(Chronos weight 1; a lower ``CHRONOS2_WEIGHT_<SLOT>`` mixes in the LSTMs);
-D-3/D-2 12:00 and D-1 07:00/09:00 submit a fine-tuned Chronos-2 model alone
-(weather + weekday/holiday dummies). ``pipeline/chronos2/ensemble.py``;
-the LSTMs are submitted only if Chronos fails.
+submit a fine-tuned Chronos-2 model with load forecast (12:00: + EXAA), at
+11:00 mixed with the LSTMs (Chronos weight 0.7), at 12:00 alone (weight 1;
+``CHRONOS2_WEIGHT_<SLOT>`` changes the weights); D-3/D-2 12:00 and D-1
+07:00/09:00 submit a fine-tuned Chronos-2 model alone (weather +
+weekday/holiday dummies). ``pipeline/chronos2/ensemble.py``; in the
+Chronos-only slots the LSTMs are submitted only if Chronos fails.
 
 Several slots in one call run one after the other, each independently (a
 failure does not stop the others; the exit code is 1 if any failed). A slot

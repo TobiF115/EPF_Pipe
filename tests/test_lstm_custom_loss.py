@@ -14,6 +14,8 @@ from pipeline.lstm_custom_loss.common import (
     CustomLossLSTMConfig,
     LSTMNetwork,
     ModelStore,
+    _as_date,
+    complete_days,
     custom_loss,
     custom_loss_components,
     custom_loss_gradient,
@@ -137,6 +139,25 @@ class ModelTests(unittest.TestCase):
             np.testing.assert_array_equal(a, b)
         forecast, _ = pretrained_only.forecast_state(state, self.X, self.Y, self.days[40], CONFIG)
         self.assertTrue(np.isfinite(forecast["y_pred"]).all())
+
+    def test_bias_correction_median_and_mean(self):
+        state, target = self.pretrained, self.days[40]
+        net = state.network(CONFIG)
+        target_rows = [i for i in self.X.index if _as_date(i) == target]
+        yhat = net.predict(state.inputs(self.X.loc[target_rows]))[0]
+        rows = complete_days(self.X, self.Y, target - timedelta(days=7), target - timedelta(days=1))
+        self.assertEqual(len(rows), 7)
+        res = state.targets(self.Y.loc[rows]) - net.predict(state.inputs(self.X.loc[rows]))
+        c, s = np.asarray(state.target_centers), np.asarray(state.target_scales)
+        self.assertEqual(CONFIG.bias_statistic, "median")
+        median, _ = pretrained_only.forecast_state(state, self.X, self.Y, target, CONFIG)
+        mean, _ = pretrained_only.forecast_state(
+            state, self.X, self.Y, target, replace(CONFIG, bias_statistic="mean")
+        )
+        np.testing.assert_allclose(median["y_pred"], c + s * np.sinh(yhat + np.median(res, axis=0)))
+        np.testing.assert_allclose(mean["y_pred"], c + s * np.mean(np.sinh(yhat + res), axis=0))
+        with self.assertRaises(ValueError):
+            replace(CONFIG, bias_statistic="max")
 
     def test_rolling_window_trains_on_last_seven_days(self):
         store = self._store("r")

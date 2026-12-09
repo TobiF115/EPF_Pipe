@@ -101,7 +101,7 @@ class EnsembleMathTests(unittest.TestCase):
         clean = {"CHRONOS2_WEIGHT": "", "CHRONOS2_WEIGHT_D1_1100": "", "CHRONOS2_WEIGHT_D1_1200": "",
                  "CHRONOS2_ONLY_UNTIL_HOUR": ""}
         with patch.dict(os.environ, clean):
-            self.assertEqual(ensemble.chronos_weight("d1_1100"), 1.0)
+            self.assertEqual(ensemble.chronos_weight("d1_1100"), 0.7)
             self.assertEqual(ensemble.chronos_weight("d1_1200"), 1.0)
             self.assertEqual(ensemble.chronos_weight(), 1.0)
             self.assertEqual(ensemble.chronos_only_until_hour(), 6)

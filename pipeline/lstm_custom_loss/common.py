@@ -99,6 +99,11 @@ class CustomLossLSTMConfig:
     pretrain: LSTMConfig = field(default_factory=era5_pretrain_config)
     loss: CustomLoss = field(default_factory=CustomLoss)
     bias_window_days: int = 28
+    # "median": shift the forecast by the median residual (transformed space)
+    # per MTU. "mean": average of sinh(yhat + r) over the residuals (smearing);
+    # one spike day lifts that mean for the whole window. Median: RMSE -5 to
+    # -14 % in all eight slots (pretrained_only, 14.11.-9.12.2026, without 3.12.).
+    bias_statistic: str = "median"
     max_catch_up_days: int = 120
     # Daily update (both online models): Adam steps and learning rate.
     update_epochs: int = 10
@@ -115,6 +120,8 @@ class CustomLossLSTMConfig:
     def __post_init__(self) -> None:
         if self.bias_window_days < 1 or self.max_catch_up_days < 1:
             raise ValueError("bias_window_days and max_catch_up_days must be positive.")
+        if self.bias_statistic not in ("median", "mean"):
+            raise ValueError("bias_statistic must be 'median' or 'mean'.")
         if self.update_epochs < 1 or self.update_learning_rate <= 0:
             raise ValueError("update_epochs and update_learning_rate must be positive.")
         if not 1 <= self.min_window_days <= self.window_days:
@@ -789,6 +796,10 @@ def forecast_state(
 ) -> tuple[pd.DataFrame, dict]:
     """Forecast one delivery day with bias correction from recent residuals.
 
+    Per MTU the residuals (transformed space) of the last ``bias_window_days``
+    shift the forecast: by their median (default) or, with
+    ``bias_statistic="mean"``, via the smearing mean of sinh(yhat + r).
+
     Only delivery days up to ``target_date - horizon_days`` (prices known at
     submission time) may be covered by the state or enter the bias correction.
     """
@@ -816,12 +827,17 @@ def forecast_state(
         residuals = state.targets(Y.loc[bias_rows]) - network.predict(state.inputs(X.loc[bias_rows]))
     else:
         residuals = np.empty((0, MTUS_PER_DAY))
-    prediction = np.asarray([
-        inverse_vst_bias_corrected(
-            [transformed[mtu]], residuals[:, mtu], state.target_centers[mtu], state.target_scales[mtu]
-        )[0]
-        for mtu in range(MTUS_PER_DAY)
-    ])
+    centers = np.asarray(state.target_centers, dtype=float)
+    scales = np.asarray(state.target_scales, dtype=float)
+    if config.bias_statistic == "median" and len(residuals):
+        prediction = centers + scales * np.sinh(transformed + np.median(residuals, axis=0))
+    else:
+        prediction = np.asarray([
+            inverse_vst_bias_corrected(
+                [transformed[mtu]], residuals[:, mtu], centers[mtu], scales[mtu]
+            )[0]
+            for mtu in range(MTUS_PER_DAY)
+        ])
     if not np.isfinite(prediction).all():
         raise FloatingPointError(f"Custom-loss LSTM forecast is non-finite for {target_date}.")
 
