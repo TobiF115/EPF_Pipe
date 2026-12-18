@@ -113,7 +113,9 @@ Backtest with the VM stores (`research/lstm_d2_d3/wind_adjust.py`): RMSE D-2
 
 D-3/D-2 12:00 submit 0.7 x LightGBM (`pipeline/lightgbm_slots.py`) + 0.3 x
 these wind-corrected LSTMs, quantiles from persistence residuals around that
-mean (`LIGHTGBM_WEIGHT_<SLOT>`; Chronos-2 only if LightGBM fails).
+mean (`LIGHTGBM_WEIGHT_<SLOT>`). Each is the other's fallback: LightGBM fails ->
+the LSTMs alone, the LSTMs fail -> LightGBM alone (both fail -> the slot fails).
+Chronos-2 runs in these slots only with `LIGHTGBM_D2_D3=false`.
 
 ## Noon batch (11:15)
 

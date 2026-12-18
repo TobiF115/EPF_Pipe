@@ -32,6 +32,8 @@ EUR/MWh for LightGBM weight 1 / 0.7 / 0.5: D-2 48.8 / 47.7 / 49.4 (with it
 68.2 / 70.8 / 74.1), D-3 55.7 / 54.4 / 55.2. ``LIGHTGBM_WEIGHT_<SLOT>`` (0..1,
 default 0.7) sets the LightGBM weight, 1 submits LightGBM alone.
 
+Each model is the other's fallback (``slot_runner._with_lightgbm``): LightGBM
+fails -> the LSTMs alone, the LSTMs fail -> LightGBM alone.
 ``LIGHTGBM_D2_D3=false`` switches the slots back to Chronos-2.
 
     python -m pipeline.lightgbm_slots --train --slot d2_1200 d3_1200 --train-end 2026-12-18

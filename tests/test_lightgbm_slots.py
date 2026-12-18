@@ -104,6 +104,109 @@ class LightGBMSlotsTest(unittest.TestCase):
         self.assertAlmostEqual(meta["weight_lstm"], 0.3)
         self.assertEqual(meta["lightgbm_mean_eur_per_mwh"], 200.0)
 
+    def test_without_lstm_lightgbm_is_submitted_alone(self):
+        config = load_operational_config(REPO)
+        spec = get_slot("d3_1200")
+        target = date(2026, 12, 21)
+        index = make_delivery_index([target])
+        lgb = pd.DataFrame({"y_pred": np.full(96, 200.0)}, index=index)
+        info = {"train_window": ["2025-12-19", "2026-12-18"]}
+        persistence = mock.Mock(return_value=(pd.DataFrame({"q0.500": np.full(96, 1.0)}, index=index), {"m": 1}))
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(lightgbm_slots, "forecast", return_value=(lgb, info)) as fc, \
+                mock.patch.object(slot_runner.base, "build_operational_persistence_quantile_fallback", persistence), \
+                mock.patch.object(slot_runner.base, "_atomic_frame") as frames:
+            point, _, meta = slot_runner._with_lightgbm(
+                config, spec, target, "06", pd.DataFrame({"price_da": []}), Path(tmp), "stem", None, None,
+                quantiles=(0.5,), lstm_error="RuntimeError: boom",
+            )
+        self.assertTrue(fc.call_args.args[4].equals(index))
+        np.testing.assert_allclose(point["y_pred"], 200.0)
+        self.assertTrue(point["y_true"].isna().all())
+        self.assertEqual(meta["submitted"], "lightgbm")
+        self.assertEqual(meta["weight_lightgbm"], 1.0)
+        self.assertEqual(meta["lstm_error"], "RuntimeError: boom")
+        written = [c.args[0].name for c in frames.call_args_list]
+        self.assertEqual(written, ["stem_lightgbm.csv"])
+
+    def test_both_failing_raises(self):
+        config = load_operational_config(REPO)
+        spec = get_slot("d2_1200")
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(lightgbm_slots, "MODEL_ROOT", Path(tmp)):
+            with self.assertRaisesRegex(RuntimeError, "both failed"):
+                slot_runner._with_lightgbm(
+                    config, spec, date(2026, 12, 20), "06", pd.DataFrame({"price_da": []}), Path(tmp), "stem",
+                    None, None, quantiles=(0.5,), lstm_error="RuntimeError: boom",
+                )
+
+    def _run_pipeline(self, slot: str, lstm_side_effect, lightgbm_side_effect):
+        """execute_slot_pipeline with market data, weather and the models mocked."""
+        config = load_operational_config(REPO)
+        spec = get_slot(slot)
+        target = date(2026, 12, 21)
+        index = make_delivery_index([target])
+        challenge = mock.Mock(challenge_id="2", target_start=pd.Timestamp(target, tz="Europe/Berlin"),
+                              quantiles=(0.5,))
+        targets = mock.Mock(target_date=target, point=challenge, quantile=challenge,
+                            target_start=challenge.target_start)
+        lstm = pd.DataFrame({"y_pred": np.full(96, 100.0), "y_true": np.nan}, index=index)
+        quant = pd.DataFrame({"q0.500": np.full(96, 100.0)}, index=index)
+        module = mock.Mock(first_required_feature_day=mock.Mock(return_value=date(2026, 11, 1)))
+        store = mock.Mock(has_pretrained=mock.Mock(return_value=True))
+        persistence = mock.Mock(side_effect=lambda *a, **k: (k["point_forecast"][["y_pred"]].rename(
+            columns={"y_pred": "q0.500"}), {"method": "persistence"}))
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(slot_runner, "slot_members", return_value=[("m", module)]), \
+                mock.patch.object(slot_runner, "member_store", return_value=store), \
+                mock.patch.object(slot_runner, "load_slot_market_data", return_value=(pd.DataFrame(), None, None)), \
+                mock.patch.object(slot_runner, "prepare_slot_weather", return_value=(date(2026, 12, 18), "06")), \
+                mock.patch.object(slot_runner, "slot_output_dir", return_value=Path(tmp)), \
+                mock.patch.object(slot_runner, "_lstm_forecast",
+                                  side_effect=lstm_side_effect or (lambda *a, **k: (lstm, quant, {}, {}, "ICON-EU 06Z D-3"))), \
+                mock.patch.object(lightgbm_slots, "forecast",
+                                  side_effect=lightgbm_side_effect or (lambda *a, **k: (
+                                      pd.DataFrame({"y_pred": np.full(96, 200.0)}, index=index),
+                                      {"train_window": ["a", "b"], "target_weather": "ICON-EU"}))), \
+                mock.patch.object(slot_runner.base, "build_operational_persistence_quantile_fallback", persistence), \
+                mock.patch.object(slot_runner, "_with_chronos",
+                                  side_effect=lambda c, sp, t, r, o, st, f, q, **k: (f, q, {"used": True})) as chronos, \
+                mock.patch.object(slot_runner, "build_point_payload", return_value={}), \
+                mock.patch.object(slot_runner, "build_quantile_payload", return_value={}), \
+                mock.patch.object(slot_runner, "atomic_write_json"), \
+                mock.patch.object(slot_runner.base, "_payload_path", return_value=Path(tmp) / "p.json"), \
+                mock.patch.object(slot_runner.base, "_atomic_frame"), \
+                mock.patch.dict(os.environ, {"LIGHTGBM_WEIGHT_" + slot.upper(): "0.7"}):
+            os.environ.pop("LIGHTGBM_D2_D3", None)
+            result = slot_runner.execute_slot_pipeline(config, spec, targets, submit=False)
+            if lightgbm_slots.enabled_for(slot):
+                chronos.assert_not_called()
+            else:
+                chronos.assert_called_once()
+        return result
+
+    def test_pipeline_ensemble_and_mutual_fallback(self):
+        both = self._run_pipeline("d3_1200", None, None)
+        self.assertAlmostEqual(both["forecast_mean_eur_per_mwh"], 170.0)
+        self.assertTrue(both["lightgbm"])
+
+        no_lstm = self._run_pipeline("d3_1200", RuntimeError("LSTM boom"), None)
+        self.assertAlmostEqual(no_lstm["forecast_mean_eur_per_mwh"], 200.0)
+        self.assertTrue(no_lstm["lightgbm"])
+
+        no_lgb = self._run_pipeline("d2_1200", None, RuntimeError("LightGBM boom"))
+        self.assertAlmostEqual(no_lgb["forecast_mean_eur_per_mwh"], 100.0)
+        self.assertFalse(no_lgb["lightgbm"])
+
+        with self.assertRaisesRegex(RuntimeError, "both failed"):
+            self._run_pipeline("d2_1200", RuntimeError("LSTM boom"), RuntimeError("LightGBM boom"))
+
+    def test_other_slots_keep_lstm_failure_fatal_and_chronos(self):
+        d1 = self._run_pipeline("d1_1100", None, None)
+        self.assertAlmostEqual(d1["forecast_mean_eur_per_mwh"], 100.0)
+        self.assertFalse(d1["lightgbm"])
+        with self.assertRaisesRegex(RuntimeError, "LSTM boom"):
+            self._run_pipeline("d1_1100", RuntimeError("LSTM boom"), None)
+
     def test_forecast_needs_the_96_mtus_in_order(self):
         config = load_operational_config(REPO)
         spec = get_slot("d3_1200")

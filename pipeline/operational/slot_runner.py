@@ -15,11 +15,12 @@ submit a fine-tuned Chronos-2 model with load forecast (12:00: + EXAA), at
 07:00/09:00 submit a fine-tuned Chronos-2 model alone (weather +
 weekday/holiday dummies). ``pipeline/chronos2/ensemble.py``; in the
 Chronos-only slots the LSTMs are submitted only if Chronos fails.
-D-3/D-2 12:00 submit 0.7 x the pretrained LightGBM price model + 0.3 x
-(``pipeline/lightgbm_slots.py``) the slot's LSTMs (ICON-EU wind scaled to
-the ICON-D2 level) with persistence-residual quantiles around it
-(``LIGHTGBM_WEIGHT_<SLOT>`` changes the weight); Chronos-2 runs there only if
-LightGBM fails (``LIGHTGBM_D2_D3=false`` switches back).
+D-3/D-2 12:00 submit 0.7 x the pretrained LightGBM price model
+(``pipeline/lightgbm_slots.py``) + 0.3 x the slot's LSTMs (ICON-EU wind
+scaled to the ICON-D2 level) with persistence-residual quantiles around it
+(``LIGHTGBM_WEIGHT_<SLOT>`` changes the weight). Each model is the other's
+fallback (LightGBM fails -> LSTMs alone, LSTMs fail -> LightGBM alone; both
+-> the slot fails); Chronos-2 runs there only with ``LIGHTGBM_D2_D3=false``.
 
 Several slots in one call run one after the other, each independently (a
 failure does not stop the others; the exit code is 1 if any failed). A slot
@@ -58,7 +59,7 @@ import pandas as pd
 from pipeline import lightgbm_slots
 from pipeline.chronos2 import ensemble as chronos_ensemble
 from pipeline.market_cache import load_or_fetch_frame
-from pipeline.delivery_index import validate_delivery_index
+from pipeline.delivery_index import make_delivery_index, validate_delivery_index
 from pipeline.fcr import CACHE_NAME as FCR_CACHE_NAME
 from pipeline.fcr import fetch_fcr
 from pipeline.dwd_history import consolidated_delivery_available, load_consolidated_dwd
@@ -582,92 +583,69 @@ def execute_slot_pipeline(
     cl_config = CustomLossLSTMConfig.from_env()
     members = slot_members(spec.name)
     stores = {name: member_store(config, module) for name, module in members}
-    missing = [name for name, store in stores.items() if not store.has_pretrained()]
-    if missing:
-        raise RuntimeError(
-            f"No pretrained model for {spec.name}: {', '.join(missing)}. "
-            f"Run `python run_slot.py --slot {spec.name} --pretrain` first."
+    # D-3/D-2 12:00: LightGBM + LSTMs, each the other's fallback
+    paired = lightgbm_slots.enabled_for(spec.name) and output_spec.name == spec.name
+    lstm_error: Optional[str] = None
+    first_day: Optional[date] = None
+    try:
+        missing = [name for name, store in stores.items() if not store.has_pretrained()]
+        if missing:
+            raise RuntimeError(
+                f"No pretrained model for {spec.name}: {', '.join(missing)}. "
+                f"Run `python run_slot.py --slot {spec.name} --pretrain` first."
+            )
+        first_day = min(
+            module.first_required_feature_day(stores[name], target_date, cl_config)
+            for name, module in members
         )
-
-    first_day = min(
-        module.first_required_feature_day(stores[name], target_date, cl_config)
-        for name, module in members
-    )
+    except Exception as exc:  # noqa: BLE001 - LightGBM alone
+        if not paired:
+            raise
+        lstm_error = base._exception_summary(exc)
     # Market data first: EXAA may be polled for a while, newer weather can
-    # appear meanwhile.
+    # appear meanwhile. LightGBM needs the prices from D-h-8 on.
+    price_start = target_date - timedelta(days=horizon + 9)
+    if first_day is not None:
+        price_start = min(price_start, first_day - timedelta(days=8))
     prices, exaa, load = load_slot_market_data(
-        config, spec, start_date=first_day - timedelta(days=8), target_date=target_date
+        config, spec, start_date=price_start, target_date=target_date
     )
     issue_date, run_hour = prepare_slot_weather(
         config, spec, target_date, now=now or _now(), force_download=force_download
     )
-    weather, sources = slot_weather(config, spec, first_day, target_date, preferred_run=run_hour)
-    target_source = sources.get(target_date, "missing")
-    if not target_source.startswith(("ICON-D2", "ICON-EU")):
-        raise RuntimeError(f"Target-day forecast weather is missing for {target_date} ({target_source}).")
-    X, Y = build_slot_matrices(
-        spec, prices=prices, exaa=exaa, load=load, weather=weather,
-        first_feature_date=first_day, target_date=target_date, timezone=config.timezone,
-    )
-    day_metadata = {
-        first_day + timedelta(days=k): {
-            "weather_source": sources.get(first_day + timedelta(days=k), "missing")
-        }
-        for k in range((target_date - first_day).days)
-    }
 
     output_dir = slot_output_dir(config, output_spec)
     stem = f"forecast_{target_date.isoformat()}_lstm_custom_loss_{output_spec.name}"
-    member_forecasts: dict[str, pd.DataFrame] = {}
+    forecast: Optional[pd.DataFrame] = None
+    quantile_forecast: Optional[pd.DataFrame] = None
+    quantile_metadata: dict = {}
     member_info: dict[str, dict] = {}
-    for name, module in members:
-        state, updates = module.advance_state(
-            stores[name], X, Y, target_date, cl_config, day_metadata=day_metadata
-        )
-        for update in updates:
-            print(
-                f"LSTM_CL {spec.name} {name} update covers {update['covers_through']}: "
-                f"{update['kind']}" + (f" ({update['reason']})" if update.get("reason") else ""),
-                flush=True,
+    target_source = "missing"
+    if lstm_error is None:
+        try:
+            forecast, quantile_forecast, quantile_metadata, member_info, target_source = _lstm_forecast(
+                config, spec, targets, cl_config, members, stores, prices, exaa, load,
+                first_day, run_hour, output_dir, stem,
             )
-        forecast, forecast_info = module.forecast_state(state, X, Y, target_date, cl_config)
-        validate_delivery_index(forecast.index, require_complete_days=True)
-        member_forecasts[name] = forecast
-        member_info[name] = {
-            "state_covers_through": state.covers_through.isoformat(),
-            "updates_this_run": [
-                {k: u.get(k) for k in ("covers_through", "kind", "reason") if u.get(k)}
-                for u in updates
-            ],
-            **forecast_info,
-            "mean_eur_per_mwh": float(forecast["y_pred"].mean()),
-        }
-        base._atomic_frame(output_dir / f"{stem}_{name}.csv", forecast, index=True)
-        print(f"LSTM_CL {spec.name} {name}: mean forecast {forecast['y_pred'].mean():.2f} EUR/MWh", flush=True)
+        except Exception as exc:  # noqa: BLE001 - LightGBM alone
+            if not paired:
+                raise
+            lstm_error = base._exception_summary(exc)
+    if lstm_error is not None:
+        print(f"WARNING: LSTMs failed, LightGBM alone: {lstm_error}", flush=True)
 
-    first_member = next(iter(member_forecasts.values()))
-    forecast = pd.DataFrame(
-        {
-            "y_pred": np.mean([f["y_pred"].to_numpy(dtype=float) for f in member_forecasts.values()], axis=0),
-            "y_true": first_member["y_true"].to_numpy(dtype=float),
-        },
-        index=first_member.index,
-    )
-    validate_delivery_index(forecast.index, require_complete_days=True)
-    quantile_forecast, quantile_metadata = base.build_operational_persistence_quantile_fallback(
-        prices, target_date, lag=horizon, point_forecast=forecast,
-        quantiles=targets.quantile.quantiles,
-    )
     ensemble_info: dict[str, object] = {"used": False, "reason": "not configured for this slot"}
     lightgbm_info: dict[str, object] = {"used": False, "reason": "not configured for this slot"}
-    if lightgbm_slots.enabled_for(spec.name) and output_spec.name == spec.name:
+    if paired:
         forecast, quantile_forecast, lightgbm_info = _with_lightgbm(
             config, spec, target_date, run_hour, prices, output_dir, stem, forecast, quantile_forecast,
-            quantiles=targets.quantile.quantiles,
+            quantiles=targets.quantile.quantiles, lstm_error=lstm_error,
         )
-        if lightgbm_info["used"]:
-            ensemble_info = {"used": False, "reason": "LightGBM submitted"}
-    if chronos_ensemble.enabled_for(spec.name) and not lightgbm_info["used"]:
+        ensemble_info = {"used": False, "reason": "LightGBM/LSTM slot (no Chronos-2)"}
+        if lstm_error is not None:
+            quantile_metadata = lightgbm_info["quantile_method"]
+            target_source = str(lightgbm_info.get("target_weather", "missing"))
+    elif chronos_ensemble.enabled_for(spec.name):
         forecast, quantile_forecast, ensemble_info = _with_chronos(
             config, spec, target_date, run_hour, output_dir, stem, forecast, quantile_forecast,
             forecast_time=now or _now(), issue_date=issue_date,
@@ -693,6 +671,7 @@ def execute_slot_pipeline(
                 "target_day_weather": target_source,
             },
             "members": member_info,
+            "lstm_error": lstm_error,
             "chronos2_ensemble": ensemble_info,
             "lightgbm": lightgbm_info,
             "config": cl_config.to_dict(),
@@ -733,6 +712,82 @@ def execute_slot_pipeline(
         "forecast": str(output_dir / f"{stem}.csv"),
         "submissions": submissions,
     }
+
+
+def _lstm_forecast(
+    config: OperationalConfig,
+    spec: SlotSpec,
+    targets: ArenaTargets,
+    cl_config: CustomLossLSTMConfig,
+    members,
+    stores: dict,
+    prices: pd.DataFrame,
+    exaa: Optional[pd.DataFrame],
+    load: Optional[pd.DataFrame],
+    first_day: date,
+    run_hour: str,
+    output_dir: Path,
+    stem: str,
+) -> tuple[pd.DataFrame, pd.DataFrame, dict, dict[str, dict], str]:
+    """Update the slot's LSTMs and forecast their mean with persistence-residual quantiles."""
+    target_date = targets.target_date
+    weather, sources = slot_weather(config, spec, first_day, target_date, preferred_run=run_hour)
+    target_source = sources.get(target_date, "missing")
+    if not target_source.startswith(("ICON-D2", "ICON-EU")):
+        raise RuntimeError(f"Target-day forecast weather is missing for {target_date} ({target_source}).")
+    X, Y = build_slot_matrices(
+        spec, prices=prices, exaa=exaa, load=load, weather=weather,
+        first_feature_date=first_day, target_date=target_date, timezone=config.timezone,
+    )
+    day_metadata = {
+        first_day + timedelta(days=k): {
+            "weather_source": sources.get(first_day + timedelta(days=k), "missing")
+        }
+        for k in range((target_date - first_day).days)
+    }
+    member_forecasts: dict[str, pd.DataFrame] = {}
+    member_info: dict[str, dict] = {}
+    for name, module in members:
+        state, updates = module.advance_state(
+            stores[name], X, Y, target_date, cl_config, day_metadata=day_metadata
+        )
+        for update in updates:
+            print(
+                f"LSTM_CL {spec.name} {name} update covers {update['covers_through']}: "
+                f"{update['kind']}" + (f" ({update['reason']})" if update.get("reason") else ""),
+                flush=True,
+            )
+        forecast, forecast_info = module.forecast_state(state, X, Y, target_date, cl_config)
+        validate_delivery_index(forecast.index, require_complete_days=True)
+        member_forecasts[name] = forecast
+        member_info[name] = {
+            "state_covers_through": state.covers_through.isoformat(),
+            "updates_this_run": [
+                {k: u.get(k) for k in ("covers_through", "kind", "reason") if u.get(k)}
+                for u in updates
+            ],
+            **forecast_info,
+            "mean_eur_per_mwh": float(forecast["y_pred"].mean()),
+        }
+        base._atomic_frame(output_dir / f"{stem}_{name}.csv", forecast, index=True)
+        print(f"LSTM_CL {spec.name} {name}: mean forecast {forecast['y_pred'].mean():.2f} EUR/MWh", flush=True)
+
+    first_member = next(iter(member_forecasts.values()))
+    forecast = pd.DataFrame(
+        {
+            "y_pred": np.mean([f["y_pred"].to_numpy(dtype=float) for f in member_forecasts.values()], axis=0),
+            "y_true": first_member["y_true"].to_numpy(dtype=float),
+        },
+        index=first_member.index,
+    )
+    validate_delivery_index(forecast.index, require_complete_days=True)
+    if not np.isfinite(forecast["y_pred"].to_numpy(dtype=float)).all():
+        raise ValueError("LSTM forecast has non-finite values.")
+    quantile_forecast, quantile_metadata = base.build_operational_persistence_quantile_fallback(
+        prices, target_date, lag=spec.horizon_days, point_forecast=forecast,
+        quantiles=targets.quantile.quantiles,
+    )
+    return forecast, quantile_forecast, quantile_metadata, member_info, target_source
 
 
 def _icon_d2_published(config: OperationalConfig, day: date, forecast_time: datetime) -> bool:
@@ -792,53 +847,68 @@ def _with_lightgbm(
     prices: pd.DataFrame,
     output_dir: Path,
     stem: str,
-    forecast: pd.DataFrame,
-    quantile_forecast: pd.DataFrame,
+    forecast: Optional[pd.DataFrame],
+    quantile_forecast: Optional[pd.DataFrame],
     *,
     quantiles: Sequence[float],
+    lstm_error: Optional[str] = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, object]]:
-    """Weighted mean of the pretrained LightGBM model and the LSTMs; on any failure keep the LSTMs.
+    """Weighted mean of the pretrained LightGBM model and the LSTMs, each the other's fallback.
 
     point = w x LightGBM + (1 - w) x LSTM ensemble, w = ``LIGHTGBM_WEIGHT_<SLOT>``
-    (default 0.7). Quantiles: pooled persistence residuals around that point
-    forecast (as for the LSTMs). LSTM and LightGBM forecasts are kept next to
-    it (``*_lstm*.csv``, ``*_lightgbm.csv``).
+    (default 0.7). Without an LSTM forecast (``forecast`` None) LightGBM alone;
+    if LightGBM fails the LSTMs alone; if both fail the slot fails. Quantiles:
+    pooled persistence residuals around the submitted point forecast. LSTM and
+    LightGBM forecasts are kept next to it (``*_lstm*.csv``, ``*_lightgbm.csv``).
     """
+    index = forecast.index if forecast is not None else make_delivery_index([target_date])
     try:
-        weight = lightgbm_slots.lightgbm_weight(spec.name)
+        weight = lightgbm_slots.lightgbm_weight(spec.name) if forecast is not None else 1.0
         lightgbm_point, info = lightgbm_slots.forecast(
-            config, spec, prices, target_date, forecast.index, preferred_run=run_hour
+            config, spec, prices, target_date, index, preferred_run=run_hour
         )
-        lightgbm_point["y_true"] = forecast["y_true"].to_numpy(dtype=float)
-        lstm_values = forecast["y_pred"].to_numpy(dtype=float)
-        if not np.isfinite(lstm_values).all():
-            raise ValueError("LSTM forecast has non-finite values; cannot form the ensemble.")
+        lightgbm_point["y_true"] = (
+            forecast["y_true"].to_numpy(dtype=float) if forecast is not None else np.nan
+        )
+        if not np.isfinite(lightgbm_point["y_pred"].to_numpy(dtype=float)).all():
+            raise ValueError("LightGBM forecast has non-finite values.")
         point = lightgbm_point.copy()
-        point["y_pred"] = weight * lightgbm_point["y_pred"].to_numpy(dtype=float) + (1.0 - weight) * lstm_values
+        if forecast is not None:
+            point["y_pred"] = (
+                weight * lightgbm_point["y_pred"].to_numpy(dtype=float)
+                + (1.0 - weight) * forecast["y_pred"].to_numpy(dtype=float)
+            )
         validate_delivery_index(point.index, require_complete_days=True)
         point_quantiles, quantile_metadata = base.build_operational_persistence_quantile_fallback(
             prices, target_date, lag=spec.horizon_days, point_forecast=point, quantiles=quantiles,
         )
-    except Exception as exc:  # noqa: BLE001 - Chronos-2 / the LSTMs are still valid
-        print(f"WARNING: LightGBM failed, falling back to Chronos-2/LSTMs: {base._exception_summary(exc)}", flush=True)
-        return forecast, quantile_forecast, {"used": False, "error": base._exception_summary(exc)}
-    base._atomic_frame(output_dir / f"{stem}_lstm.csv", forecast, index=True)
-    base._atomic_frame(output_dir / f"{stem}_lstm_quantiles.csv", quantile_forecast, index=True)
+    except Exception as exc:  # noqa: BLE001 - the LSTMs are still valid
+        error = base._exception_summary(exc)
+        if forecast is None:
+            raise RuntimeError(f"LSTMs ({lstm_error}) and LightGBM ({error}) both failed.") from exc
+        print(f"WARNING: LightGBM failed, submitting the LSTMs alone: {error}", flush=True)
+        return forecast, quantile_forecast, {"used": False, "submitted": "lstm", "error": error}
+    if forecast is not None:
+        base._atomic_frame(output_dir / f"{stem}_lstm.csv", forecast, index=True)
+        base._atomic_frame(output_dir / f"{stem}_lstm_quantiles.csv", quantile_forecast, index=True)
     base._atomic_frame(output_dir / f"{stem}_lightgbm.csv", lightgbm_point, index=True)
+    lstm_text = f"LSTMs {forecast['y_pred'].mean():.2f}" if forecast is not None else "LSTMs failed"
     print(
         f"LightGBM {spec.name} (trained {info['train_window'][0]} .. {info['train_window'][1]}): mean "
-        f"{lightgbm_point['y_pred'].mean():.2f} EUR/MWh, LSTMs {forecast['y_pred'].mean():.2f}; "
+        f"{lightgbm_point['y_pred'].mean():.2f} EUR/MWh, {lstm_text}; "
         f"LightGBM weight {weight:.2f} -> submitted mean {point['y_pred'].mean():.2f}",
         flush=True,
     )
     return point, point_quantiles, {
         "used": True,
+        "submitted": "ensemble" if forecast is not None else "lightgbm",
         **info,
         "weight_lightgbm": weight,
         "weight_lstm": 1.0 - weight,
         "lightgbm_mean_eur_per_mwh": float(lightgbm_point["y_pred"].mean()),
         "quantile_method": quantile_metadata,
-        "lstm_mean_eur_per_mwh": float(forecast["y_pred"].mean()),
+        "lstm_mean_eur_per_mwh": float(forecast["y_pred"].mean()) if forecast is not None else None,
+        "lstm_error": lstm_error,
     }
 
 
