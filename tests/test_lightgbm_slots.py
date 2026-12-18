@@ -69,6 +69,41 @@ class LightGBMSlotsTest(unittest.TestCase):
             self.assertIs(quant, quantiles)
             self.assertFalse(any(Path(tmp).iterdir()))
 
+    def test_weight_default_and_override(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("LIGHTGBM_WEIGHT_D2_1200", None)
+            self.assertEqual(lightgbm_slots.lightgbm_weight("d2_1200"), 0.7)
+        with mock.patch.dict(os.environ, {"LIGHTGBM_WEIGHT_D3_1200": "1"}):
+            self.assertEqual(lightgbm_slots.lightgbm_weight("d3_1200"), 1.0)
+        with mock.patch.dict(os.environ, {"LIGHTGBM_WEIGHT_D3_1200": "1.5"}), self.assertRaises(ValueError):
+            lightgbm_slots.lightgbm_weight("d3_1200")
+
+    def test_submits_weighted_mean_of_lightgbm_and_lstm(self):
+        config = load_operational_config(REPO)
+        spec = get_slot("d2_1200")
+        target = date(2026, 12, 20)
+        index = make_delivery_index([target])
+        lstm = pd.DataFrame({"y_pred": np.full(96, 100.0), "y_true": np.nan}, index=index)
+        quantiles = pd.DataFrame({"q0.500": np.full(96, 100.0)}, index=index)
+        lgb = pd.DataFrame({"y_pred": np.full(96, 200.0)}, index=index)
+        info = {"train_window": ["2025-12-19", "2026-12-18"]}
+        persistence = mock.Mock(return_value=(pd.DataFrame({"q0.500": np.full(96, 1.0)}, index=index), {}))
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(os.environ, {"LIGHTGBM_WEIGHT_D2_1200": "0.7"}), \
+                mock.patch.object(lightgbm_slots, "forecast", return_value=(lgb, info)), \
+                mock.patch.object(slot_runner.base, "build_operational_persistence_quantile_fallback", persistence), \
+                mock.patch.object(slot_runner.base, "_atomic_frame"):
+            point, _, meta = slot_runner._with_lightgbm(
+                config, spec, target, "06", pd.DataFrame({"price_da": []}), Path(tmp), "stem", lstm, quantiles,
+                quantiles=(0.5,),
+            )
+        np.testing.assert_allclose(point["y_pred"], 0.7 * 200 + 0.3 * 100)
+        np.testing.assert_allclose(persistence.call_args.kwargs["point_forecast"]["y_pred"], 170.0)
+        self.assertTrue(meta["used"])
+        self.assertEqual(meta["weight_lightgbm"], 0.7)
+        self.assertAlmostEqual(meta["weight_lstm"], 0.3)
+        self.assertEqual(meta["lightgbm_mean_eur_per_mwh"], 200.0)
+
     def test_forecast_needs_the_96_mtus_in_order(self):
         config = load_operational_config(REPO)
         spec = get_slot("d3_1200")

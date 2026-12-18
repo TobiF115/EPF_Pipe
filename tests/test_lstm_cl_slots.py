@@ -317,5 +317,61 @@ class IconEuTests(unittest.TestCase):
         self.assertEqual(cos_zenith(night, 51.0, 10.0)[0], 0.0)
 
 
+class IconEuWindAdjustTests(unittest.TestCase):
+    """ICON-EU wind level correction of the D-2/D-3 LSTM weather."""
+
+    @staticmethod
+    def _features(days: pd.DatetimeIndex, speed: dict) -> pd.DataFrame:
+        columns = {f"wind_speed_cluster_{c}_h{h:02d}": [speed[d] * (1 + c) for d in days]
+                   for c in range(2) for h in range(24)}
+        columns["direct_cluster_0_q00"] = [50.0] * len(days)
+        return pd.DataFrame(columns, index=days)
+
+    def test_factor_uses_only_days_known_at_issue_and_scales_wind_only(self):
+        from unittest import mock
+
+        from pipeline.operational import slot_runner
+
+        days = pd.date_range(pd.Timestamp("2026-12-01", tz=TZ), periods=12, freq="D")
+        eu = self._features(days, {d: 2.0 for d in days})
+        # ICON-D2 is 20 % windier, except on the last three days (50 %): these
+        # must not reach the factors of the D-3 target days 10.-12.12.
+        d2 = self._features(days, {d: 2.0 * (1.5 if d >= days[9] else 1.2) for d in days})
+
+        def history(directory, start, end, run, tz):
+            frame = eu if "icon_eu" in str(directory) else d2
+            if run != "06":
+                return pd.DataFrame()
+            lag = 3 if "icon_eu" in str(directory) else 1  # issue day = delivery - lead
+            issue = pd.DatetimeIndex([d - pd.Timedelta(days=lag) for d in frame.index])
+            return frame[(issue.date >= start) & (issue.date <= end)]
+
+        config = mock.Mock(timezone=TZ, icon_cluster_dir=lambda c: Path("icon/c5"))
+        spec = get_slot("d3_1200")
+        with mock.patch.object(slot_runner, "_history_features", side_effect=history), \
+                mock.patch.object(slot_runner.icon_eu, "icon_eu_cluster_dir", return_value=Path("icon_eu/lead_d3/c5")):
+            factors = slot_runner.icon_eu_wind_factors(config, spec, list(days), ["06"])
+        # d - 3 with fewer than 3 known pairs -> 1; afterwards exactly 1.2 (no future leak)
+        self.assertTrue((factors.loc[days[:5]] == 1.0).all().all())
+        np.testing.assert_allclose(factors.loc[days[5:]].to_numpy(), 1.2)
+
+        scaled = slot_runner._scale_wind(eu, factors)
+        np.testing.assert_allclose(scaled["wind_speed_cluster_1_h05"].iloc[-1], 2.0 * 2 * 1.2)
+        np.testing.assert_allclose(scaled["wind_speed_cluster_0_h00"].iloc[0], 2.0)
+        pd.testing.assert_series_equal(scaled["direct_cluster_0_q00"], eu["direct_cluster_0_q00"])
+
+    def test_switch(self):
+        from unittest import mock
+
+        from pipeline.operational import slot_runner
+
+        with mock.patch.dict("os.environ", {"LSTM_ICON_EU_WIND_ADJUST": "false"}):
+            self.assertFalse(slot_runner.icon_eu_wind_adjust_enabled())
+        with mock.patch.dict("os.environ", {}, clear=False):
+            import os
+            os.environ.pop("LSTM_ICON_EU_WIND_ADJUST", None)
+            self.assertTrue(slot_runner.icon_eu_wind_adjust_enabled())
+
+
 if __name__ == "__main__":
     unittest.main()

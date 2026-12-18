@@ -101,6 +101,20 @@ D-1 12:00 pipeline.
 
 Quantiles: pooled persistence residuals with lag `h` around the ensemble mean.
 
+ICON-EU wind correction (D-2/D-3 LSTMs only, `LSTM_ICON_EU_WIND_ADJUST`,
+default on): ICON-EU at lead 2/3 days forecasts ~8 % / ~15 % less 10 m wind
+than ICON-D2 06Z of D-1, which the LSTMs read as expensive hours. Every
+ICON-EU day `d` (target and training days) gets its wind speed multiplied per
+cluster by sum(ICON-D2) / sum(ICON-EU) of the daily mean wind over the days
+`d-h-28 < d' <= d-h` (1 with fewer than 3 such days, clipped to 0.8-1.5).
+Backtest with the VM stores (`research/lstm_d2_d3/wind_adjust.py`): RMSE D-2
+50.4 -> 39.1 (9.-18.12.2026), D-3 74.2 -> 54.0 (10.-18.12.), bias +36/+58 ->
++22/+33 EUR/MWh. Chronos-2 and LightGBM keep the raw ICON-EU.
+
+D-3/D-2 12:00 submit 0.7 x LightGBM (`pipeline/lightgbm_slots.py`) + 0.3 x
+these wind-corrected LSTMs, quantiles from persistence residuals around that
+mean (`LIGHTGBM_WEIGHT_<SLOT>`; Chronos-2 only if LightGBM fails).
+
 ## Noon batch (11:15)
 
 `python run_slot.py --slot d3_1200 d2_1200 d1_1200` runs the slots one after

@@ -15,9 +15,11 @@ submit a fine-tuned Chronos-2 model with load forecast (12:00: + EXAA), at
 07:00/09:00 submit a fine-tuned Chronos-2 model alone (weather +
 weekday/holiday dummies). ``pipeline/chronos2/ensemble.py``; in the
 Chronos-only slots the LSTMs are submitted only if Chronos fails.
-D-3/D-2 12:00 submit the pretrained LightGBM price model instead
-(``pipeline/lightgbm_slots.py``, persistence-residual quantiles); Chronos-2
-runs there only if LightGBM fails (``LIGHTGBM_D2_D3=false`` switches back).
+D-3/D-2 12:00 submit 0.7 x the pretrained LightGBM price model + 0.3 x
+(``pipeline/lightgbm_slots.py``) the slot's LSTMs (ICON-EU wind scaled to
+the ICON-D2 level) with persistence-residual quantiles around it
+(``LIGHTGBM_WEIGHT_<SLOT>`` changes the weight); Chronos-2 runs there only if
+LightGBM fails (``LIGHTGBM_D2_D3=false`` switches back).
 
 Several slots in one call run one after the other, each independently (a
 failure does not stop the others; the exit code is 1 if any failed). A slot
@@ -39,6 +41,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time as time_module
 import traceback
@@ -218,6 +221,99 @@ def _history_features(
         return pd.DataFrame()
 
 
+# ICON-EU wind level correction (LSTMs only; Chronos-2 reads the stores itself).
+# At lead 2/3 days ICON-EU forecasts ~8 % / ~15 % less 10 m wind than ICON-D2
+# 06Z of D-1 (VM stores, delivery days 2026-12-05 .. 19; radiation agrees), and
+# the LSTMs - trained on ERA5 / ICON-D2 - read that as expensive hours. Backtest
+# 2026-12-09/10 .. 18 (research/lstm_d2_d3/wind_adjust.py): RMSE D-2 50.4 -> 39.1,
+# D-3 74.2 -> 54.0, bias +36/+58 -> +22/+33 EUR/MWh.
+WIND_ADJUST_WINDOW_DAYS = 28
+WIND_ADJUST_MIN_DAYS = 3
+WIND_ADJUST_CLIP = (0.8, 1.5)
+_WIND_COLUMN = re.compile(r"^wind_speed_cluster_(\d+)_h\d{2}$")
+
+
+def icon_eu_wind_adjust_enabled() -> bool:
+    return os.getenv("LSTM_ICON_EU_WIND_ADJUST", "true").strip().lower() not in ("0", "false", "no", "off")
+
+
+def _wind_columns(frame: pd.DataFrame) -> dict[str, list[str]]:
+    clusters: dict[str, list[str]] = {}
+    for column in frame.columns:
+        match = _WIND_COLUMN.match(str(column))
+        if match:
+            clusters.setdefault(match.group(1), []).append(column)
+    return clusters
+
+
+def _first_per_day(frames: Sequence[pd.DataFrame]) -> pd.DataFrame:
+    """Rows of the first frame that has a complete day (frames in priority order).
+
+    A run missing for a day comes back as an all-NaN row: drop incomplete rows
+    first, as ``slot_weather`` does, so the next run can fill the day.
+    """
+    frames = [f.dropna(how="any") for f in frames if not f.empty]
+    frames = [f for f in frames if not f.empty]
+    if not frames:
+        return pd.DataFrame()
+    combined = pd.concat(frames)
+    return combined[~combined.index.duplicated(keep="first")].sort_index()
+
+
+def icon_eu_wind_factors(
+    config: OperationalConfig,
+    spec: SlotSpec,
+    days: Sequence[pd.Timestamp],
+    runs: Sequence[str],
+) -> pd.DataFrame:
+    """Wind speed factor per delivery day (rows) and cluster (columns).
+
+    Factor of day d: sum of the daily mean wind speeds of ICON-D2 06Z of D-1
+    over sum of those of ICON-EU at the slot's lead, over the delivery days
+    d - h - WINDOW < d' <= d - h with both (ICON-D2 06Z of d' is issued on
+    d' - 1, before the deadline on d - h). Fewer than WIND_ADJUST_MIN_DAYS
+    such days -> 1; clipped to WIND_ADJUST_CLIP.
+    """
+    tz, h = config.timezone, spec.horizon_days
+    days = sorted(days)
+    first = days[0].date() - timedelta(days=WIND_ADJUST_WINDOW_DAYS + h + 1)
+    last = days[-1].date() - timedelta(days=h)
+    directory = icon_eu.icon_eu_cluster_dir(config, h, 5)
+    eu = _first_per_day([
+        _history_features(directory, first - timedelta(days=h), last - timedelta(days=h), run, tz)
+        for run in runs
+    ])
+    d2 = _history_features(config.icon_cluster_dir(5), first - timedelta(days=1), last - timedelta(days=1), "06", tz)
+    if eu.empty or d2.empty:
+        return pd.DataFrame(1.0, index=pd.DatetimeIndex(days), columns=[])
+    clusters = _wind_columns(eu)
+    eu_mean = pd.DataFrame({c: eu[cols].mean(axis=1) for c, cols in clusters.items()})
+    d2_mean = pd.DataFrame({c: d2.reindex(columns=cols).mean(axis=1) for c, cols in clusters.items()})
+    pairs = eu_mean.join(d2_mean, how="inner", lsuffix="_eu", rsuffix="_d2").dropna()
+    rows = {}
+    for day in days:
+        upper = day - pd.Timedelta(days=h)
+        past = pairs[(pairs.index <= upper) & (pairs.index > upper - pd.Timedelta(days=WIND_ADJUST_WINDOW_DAYS))]
+        if len(past) < WIND_ADJUST_MIN_DAYS:
+            rows[day] = pd.Series(1.0, index=list(clusters))
+        else:
+            ratio = {c: past[f"{c}_d2"].sum() / past[f"{c}_eu"].sum() for c in clusters}
+            rows[day] = pd.Series(ratio).clip(*WIND_ADJUST_CLIP)
+    return pd.DataFrame(rows).T
+
+
+def _scale_wind(frame: pd.DataFrame, factors: pd.DataFrame) -> pd.DataFrame:
+    """ICON-EU features with every cluster's wind speed times its day factor."""
+    if frame.empty or factors.empty or not len(factors.columns):
+        return frame
+    frame = frame.copy()
+    for cluster, columns in _wind_columns(frame).items():
+        if cluster in factors.columns:
+            scale = factors[cluster].reindex(frame.index).fillna(1.0).to_numpy()
+            frame[columns] = frame[columns].to_numpy(dtype=float) * scale[:, None]
+    return frame
+
+
 def slot_weather(
     config: OperationalConfig,
     spec: SlotSpec,
@@ -235,14 +331,25 @@ def slot_weather(
     sources: list[tuple[str, pd.DataFrame]] = []
     if spec.weather_model == "icon-eu":
         directory = icon_eu.icon_eu_cluster_dir(config, spec.horizon_days, 5)
-        for run in dict.fromkeys([preferred_run, *ICON_EU_HISTORY_RUNS]):
-            if run is None:
-                continue
+        eu_runs = [run for run in dict.fromkeys([preferred_run, *ICON_EU_HISTORY_RUNS]) if run is not None]
+        factors = pd.DataFrame()
+        if icon_eu_wind_adjust_enabled():
+            factors = icon_eu_wind_factors(
+                config, spec, list(pd.date_range(first_day, target_date, freq="D", tz=tz)), eu_runs
+            )
+            if len(factors.columns):
+                target_factor = factors.iloc[-1]
+                print(
+                    f"ICON-EU wind x{target_factor.mean():.3f} for {target_date} (clusters "
+                    + ", ".join(f"{float(v):.3f}" for v in target_factor) + ")",
+                    flush=True,
+                )
+        for run in eu_runs:
             frame = _history_features(
                 directory, first_day - timedelta(days=spec.horizon_days + 1),
                 target_date - timedelta(days=spec.horizon_days), run, tz,
             )
-            sources.append((f"ICON-EU {run}Z D-{spec.horizon_days}", frame))
+            sources.append((f"ICON-EU {run}Z D-{spec.horizon_days}", _scale_wind(frame, factors)))
         d2_runs: Sequence[str] = ("06", "09")
     else:
         d2_runs = tuple(dict.fromkeys([r for r in (preferred_run,) if r] + list(ICON_D2_HISTORY_RUNS)))
@@ -690,16 +797,24 @@ def _with_lightgbm(
     *,
     quantiles: Sequence[float],
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, object]]:
-    """Replace the LSTM forecast by the pretrained LightGBM model; on any failure keep it.
+    """Weighted mean of the pretrained LightGBM model and the LSTMs; on any failure keep the LSTMs.
 
-    Quantiles: pooled persistence residuals around the LightGBM point forecast
-    (as for the LSTMs). The LSTM forecast is kept next to it (``*_lstm*.csv``).
+    point = w x LightGBM + (1 - w) x LSTM ensemble, w = ``LIGHTGBM_WEIGHT_<SLOT>``
+    (default 0.7). Quantiles: pooled persistence residuals around that point
+    forecast (as for the LSTMs). LSTM and LightGBM forecasts are kept next to
+    it (``*_lstm*.csv``, ``*_lightgbm.csv``).
     """
     try:
-        point, info = lightgbm_slots.forecast(
+        weight = lightgbm_slots.lightgbm_weight(spec.name)
+        lightgbm_point, info = lightgbm_slots.forecast(
             config, spec, prices, target_date, forecast.index, preferred_run=run_hour
         )
-        point["y_true"] = forecast["y_true"].to_numpy(dtype=float)
+        lightgbm_point["y_true"] = forecast["y_true"].to_numpy(dtype=float)
+        lstm_values = forecast["y_pred"].to_numpy(dtype=float)
+        if not np.isfinite(lstm_values).all():
+            raise ValueError("LSTM forecast has non-finite values; cannot form the ensemble.")
+        point = lightgbm_point.copy()
+        point["y_pred"] = weight * lightgbm_point["y_pred"].to_numpy(dtype=float) + (1.0 - weight) * lstm_values
         validate_delivery_index(point.index, require_complete_days=True)
         point_quantiles, quantile_metadata = base.build_operational_persistence_quantile_fallback(
             prices, target_date, lag=spec.horizon_days, point_forecast=point, quantiles=quantiles,
@@ -709,15 +824,19 @@ def _with_lightgbm(
         return forecast, quantile_forecast, {"used": False, "error": base._exception_summary(exc)}
     base._atomic_frame(output_dir / f"{stem}_lstm.csv", forecast, index=True)
     base._atomic_frame(output_dir / f"{stem}_lstm_quantiles.csv", quantile_forecast, index=True)
-    base._atomic_frame(output_dir / f"{stem}_lightgbm.csv", point, index=True)
+    base._atomic_frame(output_dir / f"{stem}_lightgbm.csv", lightgbm_point, index=True)
     print(
         f"LightGBM {spec.name} (trained {info['train_window'][0]} .. {info['train_window'][1]}): mean "
-        f"{point['y_pred'].mean():.2f} EUR/MWh, submitted alone (LSTMs {forecast['y_pred'].mean():.2f})",
+        f"{lightgbm_point['y_pred'].mean():.2f} EUR/MWh, LSTMs {forecast['y_pred'].mean():.2f}; "
+        f"LightGBM weight {weight:.2f} -> submitted mean {point['y_pred'].mean():.2f}",
         flush=True,
     )
     return point, point_quantiles, {
         "used": True,
         **info,
+        "weight_lightgbm": weight,
+        "weight_lstm": 1.0 - weight,
+        "lightgbm_mean_eur_per_mwh": float(lightgbm_point["y_pred"].mean()),
         "quantile_method": quantile_metadata,
         "lstm_mean_eur_per_mwh": float(forecast["y_pred"].mean()),
     }
