@@ -10,6 +10,7 @@ geopandas
 holidays
 ipykernel
 jupyter
+lightgbm
 matplotlib
 numpy
 openpyxl

@@ -15,6 +15,9 @@ submit a fine-tuned Chronos-2 model with load forecast (12:00: + EXAA), at
 07:00/09:00 submit a fine-tuned Chronos-2 model alone (weather +
 weekday/holiday dummies). ``pipeline/chronos2/ensemble.py``; in the
 Chronos-only slots the LSTMs are submitted only if Chronos fails.
+D-3/D-2 12:00 submit the pretrained LightGBM price model instead
+(``pipeline/lightgbm_slots.py``, persistence-residual quantiles); Chronos-2
+runs there only if LightGBM fails (``LIGHTGBM_D2_D3=false`` switches back).
 
 Several slots in one call run one after the other, each independently (a
 failure does not stop the others; the exit code is 1 if any failed). A slot
@@ -49,6 +52,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
+from pipeline import lightgbm_slots
 from pipeline.chronos2 import ensemble as chronos_ensemble
 from pipeline.market_cache import load_or_fetch_frame
 from pipeline.delivery_index import validate_delivery_index
@@ -548,7 +552,15 @@ def execute_slot_pipeline(
         quantiles=targets.quantile.quantiles,
     )
     ensemble_info: dict[str, object] = {"used": False, "reason": "not configured for this slot"}
-    if chronos_ensemble.enabled_for(spec.name):
+    lightgbm_info: dict[str, object] = {"used": False, "reason": "not configured for this slot"}
+    if lightgbm_slots.enabled_for(spec.name) and output_spec.name == spec.name:
+        forecast, quantile_forecast, lightgbm_info = _with_lightgbm(
+            config, spec, target_date, run_hour, prices, output_dir, stem, forecast, quantile_forecast,
+            quantiles=targets.quantile.quantiles,
+        )
+        if lightgbm_info["used"]:
+            ensemble_info = {"used": False, "reason": "LightGBM submitted"}
+    if chronos_ensemble.enabled_for(spec.name) and not lightgbm_info["used"]:
         forecast, quantile_forecast, ensemble_info = _with_chronos(
             config, spec, target_date, run_hour, output_dir, stem, forecast, quantile_forecast,
             forecast_time=now or _now(), issue_date=issue_date,
@@ -575,6 +587,7 @@ def execute_slot_pipeline(
             },
             "members": member_info,
             "chronos2_ensemble": ensemble_info,
+            "lightgbm": lightgbm_info,
             "config": cl_config.to_dict(),
             "quantile_method": quantile_metadata,
             "submission_requested": submit,
@@ -609,6 +622,7 @@ def execute_slot_pipeline(
         "members": {name: info["state_covers_through"] for name, info in member_info.items()},
         "forecast_mean_eur_per_mwh": float(forecast["y_pred"].mean()),
         "chronos2_ensemble": ensemble_info.get("used", False),
+        "lightgbm": lightgbm_info.get("used", False),
         "forecast": str(output_dir / f"{stem}.csv"),
         "submissions": submissions,
     }
@@ -661,6 +675,52 @@ def prepare_forecast_day_weather(
         )
     stores.append(icon_eu.icon_eu_cluster_dir(config, spec.horizon_days, 5))
     return stores
+
+
+def _with_lightgbm(
+    config: OperationalConfig,
+    spec: SlotSpec,
+    target_date: date,
+    run_hour: str,
+    prices: pd.DataFrame,
+    output_dir: Path,
+    stem: str,
+    forecast: pd.DataFrame,
+    quantile_forecast: pd.DataFrame,
+    *,
+    quantiles: Sequence[float],
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, object]]:
+    """Replace the LSTM forecast by the pretrained LightGBM model; on any failure keep it.
+
+    Quantiles: pooled persistence residuals around the LightGBM point forecast
+    (as for the LSTMs). The LSTM forecast is kept next to it (``*_lstm*.csv``).
+    """
+    try:
+        point, info = lightgbm_slots.forecast(
+            config, spec, prices, target_date, forecast.index, preferred_run=run_hour
+        )
+        point["y_true"] = forecast["y_true"].to_numpy(dtype=float)
+        validate_delivery_index(point.index, require_complete_days=True)
+        point_quantiles, quantile_metadata = base.build_operational_persistence_quantile_fallback(
+            prices, target_date, lag=spec.horizon_days, point_forecast=point, quantiles=quantiles,
+        )
+    except Exception as exc:  # noqa: BLE001 - Chronos-2 / the LSTMs are still valid
+        print(f"WARNING: LightGBM failed, falling back to Chronos-2/LSTMs: {base._exception_summary(exc)}", flush=True)
+        return forecast, quantile_forecast, {"used": False, "error": base._exception_summary(exc)}
+    base._atomic_frame(output_dir / f"{stem}_lstm.csv", forecast, index=True)
+    base._atomic_frame(output_dir / f"{stem}_lstm_quantiles.csv", quantile_forecast, index=True)
+    base._atomic_frame(output_dir / f"{stem}_lightgbm.csv", point, index=True)
+    print(
+        f"LightGBM {spec.name} (trained {info['train_window'][0]} .. {info['train_window'][1]}): mean "
+        f"{point['y_pred'].mean():.2f} EUR/MWh, submitted alone (LSTMs {forecast['y_pred'].mean():.2f})",
+        flush=True,
+    )
+    return point, point_quantiles, {
+        "used": True,
+        **info,
+        "quantile_method": quantile_metadata,
+        "lstm_mean_eur_per_mwh": float(forecast["y_pred"].mean()),
+    }
 
 
 def _with_chronos(
@@ -997,6 +1057,12 @@ def main(argv: Optional[Sequence[str]] = None, repo_root: Optional[Path] = None)
                             f"  {role}: {directory} ({candidate.covariates}) [{'ok' if ready else 'MISSING'}]"
                             + (f", weight {chronos_ensemble.chronos_weight(spec.name):.2f}" if candidate is model else "")
                         )
+                if lightgbm_slots.enabled_for(spec.name):
+                    ready = lightgbm_slots.model_ready(config.repo_root, spec.name)
+                    print(
+                        f"  lightgbm: {lightgbm_slots.model_dir(config.repo_root, spec.name)} "
+                        f"[{'ok' if ready else 'MISSING'}] (submitted; Chronos-2/LSTMs only if it fails)"
+                    )
                 print(f"  submit: {submit}")
                 continue
             if not args.no_wait and args.target_date is None:
