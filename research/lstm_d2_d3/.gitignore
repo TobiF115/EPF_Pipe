@@ -1,0 +1,6 @@
+out/
+out_*/
+vm_data/
+vm_data_*/
+*.tar.gz
+*.log
