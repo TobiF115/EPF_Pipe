@@ -111,11 +111,11 @@ Backtest with the VM stores (`research/lstm_d2_d3/wind_adjust.py`): RMSE D-2
 50.4 -> 39.1 (9.-18.12.2026), D-3 74.2 -> 54.0 (10.-18.12.), bias +36/+58 ->
 +22/+33 EUR/MWh. Chronos-2 and LightGBM keep the raw ICON-EU.
 
-D-3/D-2 12:00 submit 0.7 x LightGBM (`pipeline/lightgbm_slots.py`) + 0.3 x
-these wind-corrected LSTMs, quantiles from persistence residuals around that
-mean (`LIGHTGBM_WEIGHT_<SLOT>`). Each is the other's fallback: LightGBM fails ->
-the LSTMs alone, the LSTMs fail -> LightGBM alone (both fail -> the slot fails).
-Chronos-2 runs in these slots only with `LIGHTGBM_D2_D3=false`.
+D-3/D-2 12:00 submit 0.4 x LightGBM (`pipeline/lightgbm_slots.py`) + 0.3 x
+these wind-corrected LSTMs + 0.3 x Chronos-2 (median), quantiles from
+persistence residuals around that mean (`ENSEMBLE_WEIGHTS_<SLOT>=0.4,0.3,0.3`).
+A model that fails gives its weight to the others in proportion; only all three
+failing fails the slot. `LIGHTGBM_D2_D3=false`: Chronos-2 alone as before.
 
 ## Noon batch (11:15)
 

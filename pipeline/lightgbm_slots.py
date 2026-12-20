@@ -24,17 +24,17 @@ Backtest 2026-12-01 .. 12-18, trained once on the 365 days ending 2026-11-28
 D-3 64.1 EUR/MWh (fine-tuned Chronos-2 83.1 / 84.4, LSTM ensemble with median
 level 75.3 / 82.1).
 
-Submitted as 0.7 x LightGBM + 0.3 x the slot's LSTM ensemble (whose ICON-EU
+Submitted as 0.4 x LightGBM + 0.3 x the slot's LSTM ensemble + 0.3 x Chronos-2 (whose ICON-EU
 wind is scaled to the ICON-D2 level, see ``slot_runner.icon_eu_wind_factors``);
 LightGBM itself keeps the raw ICON-EU it was trained on. Backtest with the VM
 stores, 2026-12-04/05 .. 12-18, pooled RMSE (without the 12-04 spike) in
 EUR/MWh for LightGBM weight 1 / 0.7 / 0.5: D-2 48.8 / 47.7 / 49.4 (with it
-68.2 / 70.8 / 74.1), D-3 55.7 / 54.4 / 55.2. ``LIGHTGBM_WEIGHT_<SLOT>`` (0..1,
-default 0.7) sets the LightGBM weight, 1 submits LightGBM alone.
+68.2 / 70.8 / 74.1), D-3 55.7 / 54.4 / 55.2 (LightGBM + LSTMs only).
+``ENSEMBLE_WEIGHTS_<SLOT>=lightgbm,lstm,chronos2`` overrides 0.4,0.3,0.3.
 
-Each model is the other's fallback (``slot_runner._with_lightgbm``): LightGBM
-fails -> the LSTMs alone, the LSTMs fail -> LightGBM alone.
-``LIGHTGBM_D2_D3=false`` switches the slots back to Chronos-2.
+A model that fails gives its weight to the others in proportion
+(``slot_runner._with_lightgbm``); only all three failing fails the slot.
+``LIGHTGBM_D2_D3=false`` switches the slots back to Chronos-2 alone.
 
     python -m pipeline.lightgbm_slots --train --slot d2_1200 d3_1200 --train-end 2026-12-18
 """
@@ -81,17 +81,24 @@ def enabled_for(slot: str) -> bool:
     return slot in SLOTS and flag not in ("0", "false", "no", "off")
 
 
-DEFAULT_WEIGHT = 0.7
+DEFAULT_WEIGHTS = {"lightgbm": 0.4, "lstm": 0.3, "chronos2": 0.3}
 
 
-def lightgbm_weight(slot: str) -> float:
-    """Weight of LightGBM in the mean with the slot's LSTMs (``LIGHTGBM_WEIGHT_<SLOT>``)."""
-    name = f"LIGHTGBM_WEIGHT_{slot.upper()}"
+def ensemble_weights(slot: str) -> dict[str, float]:
+    """Weights of LightGBM, LSTMs and Chronos-2 for the slot.
+
+    ``ENSEMBLE_WEIGHTS_<SLOT>=lightgbm,lstm,chronos2`` (e.g. ``0.4,0.3,0.3``)
+    overrides the default; the weights are normalised to sum 1.
+    """
+    name = f"ENSEMBLE_WEIGHTS_{slot.upper()}"
     value = os.getenv(name, "").strip()
-    weight = float(value) if value else DEFAULT_WEIGHT
-    if not 0.0 <= weight <= 1.0:
-        raise ValueError(f"{name} must be between 0 and 1.")
-    return weight
+    if not value:
+        return dict(DEFAULT_WEIGHTS)
+    parts = [float(part) for part in value.split(",")]
+    if len(parts) != 3 or any(not 0.0 <= w for w in parts) or sum(parts) <= 0:
+        raise ValueError(f"{name} must be three non-negative weights lightgbm,lstm,chronos2.")
+    total = sum(parts)
+    return {key: w / total for key, w in zip(DEFAULT_WEIGHTS, parts)}
 
 
 def model_dir(repo_root: Path, slot: str) -> Path:

@@ -71,12 +71,15 @@ class LightGBMSlotsTest(unittest.TestCase):
 
     def test_weight_default_and_override(self):
         with mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("LIGHTGBM_WEIGHT_D2_1200", None)
-            self.assertEqual(lightgbm_slots.lightgbm_weight("d2_1200"), 0.7)
-        with mock.patch.dict(os.environ, {"LIGHTGBM_WEIGHT_D3_1200": "1"}):
-            self.assertEqual(lightgbm_slots.lightgbm_weight("d3_1200"), 1.0)
-        with mock.patch.dict(os.environ, {"LIGHTGBM_WEIGHT_D3_1200": "1.5"}), self.assertRaises(ValueError):
-            lightgbm_slots.lightgbm_weight("d3_1200")
+            os.environ.pop("ENSEMBLE_WEIGHTS_D2_1200", None)
+            self.assertEqual(lightgbm_slots.ensemble_weights("d2_1200"),
+                             {"lightgbm": 0.4, "lstm": 0.3, "chronos2": 0.3})
+        with mock.patch.dict(os.environ, {"ENSEMBLE_WEIGHTS_D3_1200": "2,1,1"}):
+            self.assertEqual(lightgbm_slots.ensemble_weights("d3_1200"),
+                             {"lightgbm": 0.5, "lstm": 0.25, "chronos2": 0.25})
+        for bad in ("1,1", "-1,1,1", "0,0,0"):
+            with mock.patch.dict(os.environ, {"ENSEMBLE_WEIGHTS_D3_1200": bad}), self.assertRaises(ValueError):
+                lightgbm_slots.ensemble_weights("d3_1200")
 
     def test_submits_weighted_mean_of_lightgbm_and_lstm(self):
         config = load_operational_config(REPO)
@@ -89,20 +92,23 @@ class LightGBMSlotsTest(unittest.TestCase):
         info = {"train_window": ["2025-12-19", "2026-12-18"]}
         persistence = mock.Mock(return_value=(pd.DataFrame({"q0.500": np.full(96, 1.0)}, index=index), {}))
         with tempfile.TemporaryDirectory() as tmp, \
-                mock.patch.dict(os.environ, {"LIGHTGBM_WEIGHT_D2_1200": "0.7"}), \
+                mock.patch.dict(os.environ, {"ENSEMBLE_WEIGHTS_D2_1200": "0.4,0.3,0.3"}), \
                 mock.patch.object(lightgbm_slots, "forecast", return_value=(lgb, info)), \
                 mock.patch.object(slot_runner.base, "build_operational_persistence_quantile_fallback", persistence), \
                 mock.patch.object(slot_runner.base, "_atomic_frame"):
             point, _, meta = slot_runner._with_lightgbm(
                 config, spec, target, "06", pd.DataFrame({"price_da": []}), Path(tmp), "stem", lstm, quantiles,
                 quantiles=(0.5,),
+                chronos_runner=lambda: (pd.DataFrame({"y_pred": np.full(96, 160.0)}, index=index), {"s": 1}),
             )
-        np.testing.assert_allclose(point["y_pred"], 0.7 * 200 + 0.3 * 100)
-        np.testing.assert_allclose(persistence.call_args.kwargs["point_forecast"]["y_pred"], 170.0)
+        np.testing.assert_allclose(point["y_pred"], 0.4 * 200 + 0.3 * 100 + 0.3 * 160)
+        np.testing.assert_allclose(persistence.call_args.kwargs["point_forecast"]["y_pred"], 158.0)
         self.assertTrue(meta["used"])
-        self.assertEqual(meta["weight_lightgbm"], 0.7)
-        self.assertAlmostEqual(meta["weight_lstm"], 0.3)
-        self.assertEqual(meta["lightgbm_mean_eur_per_mwh"], 200.0)
+        self.assertEqual(meta["submitted"], "chronos2+lightgbm+lstm")
+        self.assertAlmostEqual(meta["weights_applied"]["lightgbm"], 0.4)
+        self.assertAlmostEqual(meta["weights_applied"]["chronos2"], 0.3)
+        self.assertEqual(meta["means_eur_per_mwh"]["lightgbm"], 200.0)
+        self.assertEqual(meta["chronos2"], {"s": 1})
 
     def test_without_lstm_lightgbm_is_submitted_alone(self):
         config = load_operational_config(REPO)
@@ -124,7 +130,7 @@ class LightGBMSlotsTest(unittest.TestCase):
         np.testing.assert_allclose(point["y_pred"], 200.0)
         self.assertTrue(point["y_true"].isna().all())
         self.assertEqual(meta["submitted"], "lightgbm")
-        self.assertEqual(meta["weight_lightgbm"], 1.0)
+        self.assertEqual(meta["weights_applied"], {"lightgbm": 1.0})
         self.assertEqual(meta["lstm_error"], "RuntimeError: boom")
         written = [c.args[0].name for c in frames.call_args_list]
         self.assertEqual(written, ["stem_lightgbm.csv"])
@@ -133,13 +139,14 @@ class LightGBMSlotsTest(unittest.TestCase):
         config = load_operational_config(REPO)
         spec = get_slot("d2_1200")
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(lightgbm_slots, "MODEL_ROOT", Path(tmp)):
-            with self.assertRaisesRegex(RuntimeError, "both failed"):
+            with self.assertRaisesRegex(RuntimeError, "No model"):
                 slot_runner._with_lightgbm(
                     config, spec, date(2026, 12, 20), "06", pd.DataFrame({"price_da": []}), Path(tmp), "stem",
                     None, None, quantiles=(0.5,), lstm_error="RuntimeError: boom",
+                    chronos_runner=mock.Mock(side_effect=RuntimeError("chronos boom")),
                 )
 
-    def _run_pipeline(self, slot: str, lstm_side_effect, lightgbm_side_effect):
+    def _run_pipeline(self, slot: str, lstm_side_effect, lightgbm_side_effect, chronos_side_effect=None):
         """execute_slot_pipeline with market data, weather and the models mocked."""
         config = load_operational_config(REPO)
         spec = get_slot(slot)
@@ -168,6 +175,10 @@ class LightGBMSlotsTest(unittest.TestCase):
                                       pd.DataFrame({"y_pred": np.full(96, 200.0)}, index=index),
                                       {"train_window": ["a", "b"], "target_weather": "ICON-EU"}))), \
                 mock.patch.object(slot_runner.base, "build_operational_persistence_quantile_fallback", persistence), \
+                mock.patch.object(slot_runner, "_run_slot_chronos",
+                                  side_effect=chronos_side_effect or (lambda *a, **k: (
+                                      pd.DataFrame({"y_pred": np.full(96, 160.0)}, index=index), {},
+                                      mock.Mock(slot="c", covariates="x"), None))) as run_chronos, \
                 mock.patch.object(slot_runner, "_with_chronos",
                                   side_effect=lambda c, sp, t, r, o, st, f, q, **k: (f, q, {"used": True})) as chronos, \
                 mock.patch.object(slot_runner, "build_point_payload", return_value={}), \
@@ -175,30 +186,39 @@ class LightGBMSlotsTest(unittest.TestCase):
                 mock.patch.object(slot_runner, "atomic_write_json"), \
                 mock.patch.object(slot_runner.base, "_payload_path", return_value=Path(tmp) / "p.json"), \
                 mock.patch.object(slot_runner.base, "_atomic_frame"), \
-                mock.patch.dict(os.environ, {"LIGHTGBM_WEIGHT_" + slot.upper(): "0.7"}):
+                mock.patch.dict(os.environ, {"ENSEMBLE_WEIGHTS_" + slot.upper(): "0.4,0.3,0.3"}):
             os.environ.pop("LIGHTGBM_D2_D3", None)
             result = slot_runner.execute_slot_pipeline(config, spec, targets, submit=False)
             if lightgbm_slots.enabled_for(slot):
                 chronos.assert_not_called()
+                run_chronos.assert_called_once()
             else:
                 chronos.assert_called_once()
         return result
 
     def test_pipeline_ensemble_and_mutual_fallback(self):
-        both = self._run_pipeline("d3_1200", None, None)
-        self.assertAlmostEqual(both["forecast_mean_eur_per_mwh"], 170.0)
-        self.assertTrue(both["lightgbm"])
+        lstm_boom, lgb_boom, chronos_boom = (RuntimeError("LSTM boom"), RuntimeError("LightGBM boom"),
+                                             RuntimeError("Chronos boom"))
+        all_three = self._run_pipeline("d3_1200", None, None)
+        self.assertAlmostEqual(all_three["forecast_mean_eur_per_mwh"], 0.4 * 200 + 0.3 * 100 + 0.3 * 160)
+        self.assertTrue(all_three["lightgbm"])
 
-        no_lstm = self._run_pipeline("d3_1200", RuntimeError("LSTM boom"), None)
-        self.assertAlmostEqual(no_lstm["forecast_mean_eur_per_mwh"], 200.0)
+        no_lstm = self._run_pipeline("d3_1200", lstm_boom, None)
+        self.assertAlmostEqual(no_lstm["forecast_mean_eur_per_mwh"], (0.4 * 200 + 0.3 * 160) / 0.7)
         self.assertTrue(no_lstm["lightgbm"])
 
-        no_lgb = self._run_pipeline("d2_1200", None, RuntimeError("LightGBM boom"))
-        self.assertAlmostEqual(no_lgb["forecast_mean_eur_per_mwh"], 100.0)
+        no_lgb = self._run_pipeline("d2_1200", None, lgb_boom)
+        self.assertAlmostEqual(no_lgb["forecast_mean_eur_per_mwh"], (0.3 * 100 + 0.3 * 160) / 0.6)
         self.assertFalse(no_lgb["lightgbm"])
 
-        with self.assertRaisesRegex(RuntimeError, "both failed"):
-            self._run_pipeline("d2_1200", RuntimeError("LSTM boom"), RuntimeError("LightGBM boom"))
+        no_chronos = self._run_pipeline("d2_1200", None, None, chronos_boom)
+        self.assertAlmostEqual(no_chronos["forecast_mean_eur_per_mwh"], (0.4 * 200 + 0.3 * 100) / 0.7)
+
+        only_chronos = self._run_pipeline("d2_1200", lstm_boom, lgb_boom)
+        self.assertAlmostEqual(only_chronos["forecast_mean_eur_per_mwh"], 160.0)
+
+        with self.assertRaisesRegex(RuntimeError, "No model"):
+            self._run_pipeline("d2_1200", lstm_boom, lgb_boom, chronos_boom)
 
     def test_other_slots_keep_lstm_failure_fatal_and_chronos(self):
         d1 = self._run_pipeline("d1_1100", None, None)

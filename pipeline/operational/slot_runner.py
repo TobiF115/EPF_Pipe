@@ -15,12 +15,12 @@ submit a fine-tuned Chronos-2 model with load forecast (12:00: + EXAA), at
 07:00/09:00 submit a fine-tuned Chronos-2 model alone (weather +
 weekday/holiday dummies). ``pipeline/chronos2/ensemble.py``; in the
 Chronos-only slots the LSTMs are submitted only if Chronos fails.
-D-3/D-2 12:00 submit 0.7 x the pretrained LightGBM price model
+D-3/D-2 12:00 submit 0.4 x the pretrained LightGBM price model
 (``pipeline/lightgbm_slots.py``) + 0.3 x the slot's LSTMs (ICON-EU wind
-scaled to the ICON-D2 level) with persistence-residual quantiles around it
-(``LIGHTGBM_WEIGHT_<SLOT>`` changes the weight). Each model is the other's
-fallback (LightGBM fails -> LSTMs alone, LSTMs fail -> LightGBM alone; both
--> the slot fails); Chronos-2 runs there only with ``LIGHTGBM_D2_D3=false``.
+scaled to the ICON-D2 level) + 0.3 x Chronos-2 (median) with
+persistence-residual quantiles around it (``ENSEMBLE_WEIGHTS_<SLOT>``). A
+model that fails passes its weight to the others in proportion; all three
+failing fails the slot. ``LIGHTGBM_D2_D3=false``: Chronos-2 alone as before.
 
 Several slots in one call run one after the other, each independently (a
 failure does not stop the others; the exit code is 1 if any failed). A slot
@@ -637,13 +637,22 @@ def execute_slot_pipeline(
     ensemble_info: dict[str, object] = {"used": False, "reason": "not configured for this slot"}
     lightgbm_info: dict[str, object] = {"used": False, "reason": "not configured for this slot"}
     if paired:
+        def chronos_runner():
+            chronos, info, model, _ = _run_slot_chronos(
+                config, spec, target_date, run_hour, output_dir, stem,
+                forecast_time=now or _now(), issue_date=issue_date,
+            )
+            return chronos, {"model": model.slot, "covariates": model.covariates, **info}
+
         forecast, quantile_forecast, lightgbm_info = _with_lightgbm(
             config, spec, target_date, run_hour, prices, output_dir, stem, forecast, quantile_forecast,
             quantiles=targets.quantile.quantiles, lstm_error=lstm_error,
+            chronos_runner=chronos_runner if chronos_ensemble.enabled_for(spec.name) else None,
         )
-        ensemble_info = {"used": False, "reason": "LightGBM/LSTM slot (no Chronos-2)"}
+        ensemble_info = {"used": "chronos2" in lightgbm_info["weights_applied"],
+                         "reason": "part of the LightGBM/LSTM/Chronos-2 ensemble"}
+        quantile_metadata = lightgbm_info.get("quantile_method", quantile_metadata)
         if lstm_error is not None:
-            quantile_metadata = lightgbm_info["quantile_method"]
             target_source = str(lightgbm_info.get("target_weather", "missing"))
     elif chronos_ensemble.enabled_for(spec.name):
         forecast, quantile_forecast, ensemble_info = _with_chronos(
@@ -839,6 +848,13 @@ def prepare_forecast_day_weather(
     return stores
 
 
+def _same_mtus(a: pd.Index, b: pd.Index) -> bool:
+    def key(index: pd.Index) -> list[tuple[str, int]]:
+        return [(pd.Timestamp(d).date().isoformat(), int(m)) for d, m in index]
+
+    return key(a) == key(b)
+
+
 def _with_lightgbm(
     config: OperationalConfig,
     spec: SlotSpec,
@@ -852,64 +868,162 @@ def _with_lightgbm(
     *,
     quantiles: Sequence[float],
     lstm_error: Optional[str] = None,
+    chronos_runner=None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, object]]:
-    """Weighted mean of the pretrained LightGBM model and the LSTMs, each the other's fallback.
+    """Weighted mean of LightGBM, the LSTMs and Chronos-2 (D-3/D-2 12:00).
 
-    point = w x LightGBM + (1 - w) x LSTM ensemble, w = ``LIGHTGBM_WEIGHT_<SLOT>``
-    (default 0.7). Without an LSTM forecast (``forecast`` None) LightGBM alone;
-    if LightGBM fails the LSTMs alone; if both fail the slot fails. Quantiles:
-    pooled persistence residuals around the submitted point forecast. LSTM and
-    LightGBM forecasts are kept next to it (``*_lstm*.csv``, ``*_lightgbm.csv``).
+    Weights ``lightgbm_slots.ensemble_weights`` (default 0.4 / 0.3 / 0.3). Each
+    model runs on its own; the weights of those that fail (or have weight 0)
+    go to the others in proportion, so any one model is a fallback for the
+    rest; if all fail the slot fails. ``chronos_runner()`` returns the
+    Chronos-2 forecast and its info (None: no Chronos-2). Quantiles: pooled
+    persistence residuals around the submitted point forecast. Every model's
+    forecast is kept next to it (``*_lstm*.csv``, ``*_lightgbm.csv``,
+    ``*_chronos2.csv``).
     """
     index = forecast.index if forecast is not None else make_delivery_index([target_date])
-    try:
-        weight = lightgbm_slots.lightgbm_weight(spec.name) if forecast is not None else 1.0
-        lightgbm_point, info = lightgbm_slots.forecast(
-            config, spec, prices, target_date, index, preferred_run=run_hour
-        )
-        lightgbm_point["y_true"] = (
-            forecast["y_true"].to_numpy(dtype=float) if forecast is not None else np.nan
-        )
-        if not np.isfinite(lightgbm_point["y_pred"].to_numpy(dtype=float)).all():
-            raise ValueError("LightGBM forecast has non-finite values.")
-        point = lightgbm_point.copy()
-        if forecast is not None:
-            point["y_pred"] = (
-                weight * lightgbm_point["y_pred"].to_numpy(dtype=float)
-                + (1.0 - weight) * forecast["y_pred"].to_numpy(dtype=float)
+    weights = lightgbm_slots.ensemble_weights(spec.name)
+    points: dict[str, np.ndarray] = {}
+    errors: dict[str, str] = {}
+    info: dict = {}
+    if forecast is not None:
+        points["lstm"] = forecast["y_pred"].to_numpy(dtype=float)
+    else:
+        errors["lstm"] = lstm_error or "no LSTM forecast"
+    if weights["lightgbm"] > 0:
+        try:
+            lightgbm_point, info = lightgbm_slots.forecast(
+                config, spec, prices, target_date, index, preferred_run=run_hour
             )
-        validate_delivery_index(point.index, require_complete_days=True)
-        point_quantiles, quantile_metadata = base.build_operational_persistence_quantile_fallback(
-            prices, target_date, lag=spec.horizon_days, point_forecast=point, quantiles=quantiles,
-        )
-    except Exception as exc:  # noqa: BLE001 - the LSTMs are still valid
-        error = base._exception_summary(exc)
-        if forecast is None:
-            raise RuntimeError(f"LSTMs ({lstm_error}) and LightGBM ({error}) both failed.") from exc
-        print(f"WARNING: LightGBM failed, submitting the LSTMs alone: {error}", flush=True)
-        return forecast, quantile_forecast, {"used": False, "submitted": "lstm", "error": error}
+            points["lightgbm"] = lightgbm_point["y_pred"].to_numpy(dtype=float)
+            base._atomic_frame(output_dir / f"{stem}_lightgbm.csv", lightgbm_point, index=True)
+        except Exception as exc:  # noqa: BLE001 - the other models are still valid
+            errors["lightgbm"] = base._exception_summary(exc)
+            print(f"WARNING: LightGBM failed: {errors['lightgbm']}", flush=True)
+    chronos_info: dict = {}
+    if chronos_runner is not None and weights["chronos2"] > 0:
+        try:
+            chronos, chronos_info = chronos_runner()
+            if not _same_mtus(chronos.index, index):
+                raise ValueError("Chronos-2 and LSTM/LightGBM forecasts cover different MTUs.")
+            points["chronos2"] = chronos["y_pred"].to_numpy(dtype=float)
+        except Exception as exc:  # noqa: BLE001 - the other models are still valid
+            errors["chronos2"] = base._exception_summary(exc)
+            print(f"WARNING: Chronos-2 failed: {errors['chronos2']}", flush=True)
+    for name in list(points):
+        if not np.isfinite(points[name]).all():
+            errors[name] = "non-finite values"
+            del points[name]
+    used = {name: weights[name] for name in points if weights[name] > 0}
+    if not used:
+        raise RuntimeError(f"No model with a forecast and a positive weight for {spec.name}: {errors}")
+    total = sum(used.values())
+    applied = {name: w / total for name, w in used.items()}
+    means = {name: float(values.mean()) for name, values in points.items()}
+    if set(applied) == {"lstm"}:
+        print(f"WARNING: only the LSTMs left for {spec.name}, submitting them: {errors}", flush=True)
+        return forecast, quantile_forecast, {
+            "used": False, "submitted": "lstm", "error": errors.get("lightgbm"), "errors": errors,
+            "weights_configured": weights, "weights_applied": applied, "means_eur_per_mwh": means,
+            "chronos2": chronos_info,
+        }
+    point = pd.DataFrame(
+        {
+            "y_pred": sum(applied[name] * points[name] for name in applied),
+            "y_true": forecast["y_true"].to_numpy(dtype=float) if forecast is not None else np.nan,
+        },
+        index=index,
+    )
+    validate_delivery_index(point.index, require_complete_days=True)
+    point_quantiles, quantile_metadata = base.build_operational_persistence_quantile_fallback(
+        prices, target_date, lag=spec.horizon_days, point_forecast=point, quantiles=quantiles,
+    )
     if forecast is not None:
         base._atomic_frame(output_dir / f"{stem}_lstm.csv", forecast, index=True)
         base._atomic_frame(output_dir / f"{stem}_lstm_quantiles.csv", quantile_forecast, index=True)
-    base._atomic_frame(output_dir / f"{stem}_lightgbm.csv", lightgbm_point, index=True)
-    lstm_text = f"LSTMs {forecast['y_pred'].mean():.2f}" if forecast is not None else "LSTMs failed"
     print(
-        f"LightGBM {spec.name} (trained {info['train_window'][0]} .. {info['train_window'][1]}): mean "
-        f"{lightgbm_point['y_pred'].mean():.2f} EUR/MWh, {lstm_text}; "
-        f"LightGBM weight {weight:.2f} -> submitted mean {point['y_pred'].mean():.2f}",
+        f"{spec.name} ensemble: "
+        + ", ".join(f"{name} {means[name]:.2f} x {applied.get(name, 0.0):.2f}" for name in points)
+        + (f"; failed: {', '.join(errors)}" if errors else "")
+        + f" -> submitted mean {point['y_pred'].mean():.2f} EUR/MWh",
         flush=True,
     )
     return point, point_quantiles, {
-        "used": True,
-        "submitted": "ensemble" if forecast is not None else "lightgbm",
+        "used": "lightgbm" in applied,
+        "submitted": "+".join(sorted(applied)),
         **info,
-        "weight_lightgbm": weight,
-        "weight_lstm": 1.0 - weight,
-        "lightgbm_mean_eur_per_mwh": float(lightgbm_point["y_pred"].mean()),
+        "weights_configured": weights,
+        "weights_applied": applied,
+        "means_eur_per_mwh": means,
+        "errors": errors,
         "quantile_method": quantile_metadata,
-        "lstm_mean_eur_per_mwh": float(forecast["y_pred"].mean()) if forecast is not None else None,
         "lstm_error": lstm_error,
+        "chronos2": chronos_info,
     }
+
+
+def _run_slot_chronos(
+    config: OperationalConfig,
+    spec: SlotSpec,
+    target_date: date,
+    run_hour: str,
+    output_dir: Path,
+    stem: str,
+    *,
+    forecast_time: datetime,
+    issue_date: Optional[date] = None,
+) -> tuple[pd.DataFrame, dict, chronos_ensemble.ChronosModel, Optional[str]]:
+    """Run the slot's Chronos-2 model; return (forecast, info, model, FCR fallback). Raises on failure."""
+    model = chronos_ensemble.SLOT_MODELS[spec.name]
+    fcr_fallback = None
+    fcr_csv = None
+    if model.uses_fcr:
+        try:
+            fcr_csv = load_fcr(config, spec, target_date)
+        except Exception as exc:  # noqa: BLE001 - run the model without FCR
+            if model.fallback is None:
+                raise
+            fcr_fallback = base._exception_summary(exc)
+            print(
+                f"WARNING: FCR capacity prices unavailable ({fcr_fallback}); "
+                f"Chronos-2 {model.fallback.slot} without FCR",
+                flush=True,
+            )
+            model = model.fallback
+    if model.horizon_days != spec.horizon_days:
+        raise ValueError(
+            f"Chronos-2 model {model.slot} forecasts {model.horizon_days} day(s), slot needs {spec.horizon_days}."
+        )
+    if spec.weather_model == "icon-eu":
+        icon_eu_dirs = prepare_forecast_day_weather(
+            config, spec, target_date, issue_date or spec.issue_day(target_date), run_hour,
+            forecast_time,
+        )
+        icon_runs = ICON_D2_HISTORY_RUNS
+        icon_eu_runs = tuple(dict.fromkeys([run_hour, *ICON_EU_HISTORY_RUNS]))
+    else:
+        icon_eu_dirs, icon_eu_runs = [], ()
+        icon_runs = tuple(dict.fromkeys([run_hour, *ICON_D2_HISTORY_RUNS]))
+    chronos, info = chronos_ensemble.run_chronos(
+        repo_root=config.repo_root,
+        slot=spec.name,
+        target_date=target_date,
+        forecast_time=forecast_time,
+        price_csv=config.entsoe_price_cache_dir / "prices_da.csv",
+        load_csv=config.entsoe_load_cache_dir / "load_forecast.csv",
+        exaa_csv=config.exaa_price_cache_dir / "prices_exaa.csv" if spec.use_exaa else None,
+        icon_dir=config.icon_cluster_dir(5),
+        era5_dir=base._lstm_era5_weather_root(config) / "c5",
+        runs=icon_runs,
+        icon_ready_minutes=ICON_D2_READY_AFTER.total_seconds() / 60,
+        output_csv=output_dir / f"{stem}_chronos2.csv",
+        icon_eu_dirs=icon_eu_dirs,
+        icon_eu_runs=icon_eu_runs,
+        icon_eu_ready_minutes=ICON_EU_READY_AFTER.total_seconds() / 60,
+        fcr_csv=fcr_csv,
+        model=model,
+    )
+    return chronos, info, model, fcr_fallback
 
 
 def _with_chronos(
@@ -935,53 +1049,10 @@ def _with_chronos(
     model = chronos_ensemble.SLOT_MODELS[spec.name]
     fcr_fallback = None
     try:
-        fcr_csv = None
-        if model.uses_fcr:
-            try:
-                fcr_csv = load_fcr(config, spec, target_date)
-            except Exception as exc:  # noqa: BLE001 - run the model without FCR
-                if model.fallback is None:
-                    raise
-                fcr_fallback = base._exception_summary(exc)
-                print(
-                    f"WARNING: FCR capacity prices unavailable ({fcr_fallback}); "
-                    f"Chronos-2 {model.fallback.slot} without FCR",
-                    flush=True,
-                )
-                model = model.fallback
-        if model.horizon_days != spec.horizon_days:
-            raise ValueError(
-                f"Chronos-2 model {model.slot} forecasts {model.horizon_days} day(s), slot needs {spec.horizon_days}."
-            )
         weight = chronos_ensemble.chronos_weight(spec.name)
-        if spec.weather_model == "icon-eu":
-            icon_eu_dirs = prepare_forecast_day_weather(
-                config, spec, target_date, issue_date or spec.issue_day(target_date), run_hour,
-                forecast_time,
-            )
-            icon_runs = ICON_D2_HISTORY_RUNS
-            icon_eu_runs = tuple(dict.fromkeys([run_hour, *ICON_EU_HISTORY_RUNS]))
-        else:
-            icon_eu_dirs, icon_eu_runs = [], ()
-            icon_runs = tuple(dict.fromkeys([run_hour, *ICON_D2_HISTORY_RUNS]))
-        chronos, info = chronos_ensemble.run_chronos(
-            repo_root=config.repo_root,
-            slot=spec.name,
-            target_date=target_date,
-            forecast_time=forecast_time,
-            price_csv=config.entsoe_price_cache_dir / "prices_da.csv",
-            load_csv=config.entsoe_load_cache_dir / "load_forecast.csv",
-            exaa_csv=config.exaa_price_cache_dir / "prices_exaa.csv" if spec.use_exaa else None,
-            icon_dir=config.icon_cluster_dir(5),
-            era5_dir=base._lstm_era5_weather_root(config) / "c5",
-            runs=icon_runs,
-            icon_ready_minutes=ICON_D2_READY_AFTER.total_seconds() / 60,
-            output_csv=output_dir / f"{stem}_chronos2.csv",
-            icon_eu_dirs=icon_eu_dirs,
-            icon_eu_runs=icon_eu_runs,
-            icon_eu_ready_minutes=ICON_EU_READY_AFTER.total_seconds() / 60,
-            fcr_csv=fcr_csv,
-            model=model,
+        chronos, info, model, fcr_fallback = _run_slot_chronos(
+            config, spec, target_date, run_hour, output_dir, stem,
+            forecast_time=forecast_time, issue_date=issue_date,
         )
         only_until = chronos_ensemble.chronos_only_until_hour()
         weights = chronos_ensemble.mtu_weights(forecast.index, weight, only_until)
