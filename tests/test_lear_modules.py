@@ -122,6 +122,30 @@ class LearPriceFetchingTests(unittest.TestCase):
         self.assertEqual(len(result), 96)
         self.assertEqual(result["price_da"].tolist(), sequence_one)
 
+    def test_fetch_prices_fills_missing_sdac_day_from_energy_charts(self):
+        timezone = "Europe/Berlin"
+        day = pd.Timestamp("2025-11-03", tz=timezone)
+        response, _, sequence_two = self._price_response()
+        only_exaa = response.split("</TimeSeries>")[0] + "</TimeSeries></Publication_MarketDocument>"
+        filler = pd.Series(
+            np.arange(96, dtype=float),
+            index=pd.date_range(day, periods=96, freq="15min"),
+            name="price_da",
+        )
+        with patch.object(lear_model, "EntsoeRawClient") as client_class, \
+                patch.object(lear_model, "fetch_prices_energy_charts", return_value=filler) as charts:
+            client_class.return_value.query_day_ahead_prices.return_value = only_exaa
+            result = lear_model.fetch_prices(day, day, api_key="test-key", target_tz=timezone)
+        charts.assert_called_once()
+        self.assertEqual(result["price_da"].tolist(), filler.tolist())
+        self.assertNotEqual(result["price_da"].tolist(), sequence_two)
+
+        with patch.object(lear_model, "EntsoeRawClient") as client_class, \
+                patch.object(lear_model, "fetch_prices_energy_charts", side_effect=OSError("down")):
+            client_class.return_value.query_day_ahead_prices.return_value = only_exaa
+            with self.assertRaisesRegex(ValueError, "no day-ahead price sequence 1"):
+                lear_model.fetch_prices(day, day, api_key="test-key", target_tz=timezone)
+
     def test_fetch_prices_exaa_selects_sequence_two(self):
         timezone = "Europe/Berlin"
         day = pd.Timestamp("2025-11-03", tz=timezone)

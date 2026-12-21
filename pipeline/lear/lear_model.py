@@ -47,29 +47,13 @@ ICON_REQUIRED_RUN = "09"
 Z_075 = norm.ppf(0.75)
 
 
-def fetch_prices(
-    start_day: pd.Timestamp,
-    end_day: pd.Timestamp,
-    *,
-    api_key: str,
-    target_tz: str = DEFAULT_TARGET_TZ,
-    country_code: str = COUNTRY_CODE_ENTSOE,
-) -> pd.DataFrame:
-    """Fetch DE-LU SDAC prices and return a 15-minute aligned series."""
-    client = EntsoeRawClient(api_key=api_key)
-    query_start = start_day.tz_convert(target_tz)
-    query_end = (end_day + pd.Timedelta(days=1)).tz_convert(target_tz)
+ENERGY_CHARTS_PRICE_URL = "https://api.energy-charts.info/price"
 
-    raw_xml = client.query_day_ahead_prices(
-        country_code,
-        start=query_start,
-        end=query_end,
-    )
-    raw_series = _parse_day_ahead_price_sequence(raw_xml, sequence=1)
+
+def _complete_15min_days(raw_series: pd.Series, target_tz: str) -> pd.Series:
+    """15-minute series on whole local days; days with gaps are set to NaN."""
     if raw_series.empty:
-        raise ValueError("No day-ahead price data returned by the ENTSO-E API.")
-
-    raw_series = raw_series.tz_convert(target_tz).rename("price_da")
+        return raw_series.astype(float)
     full_index = pd.date_range(
         start=raw_series.index.min().normalize(),
         end=(
@@ -81,12 +65,76 @@ def fetch_prices(
         tz=target_tz,
     )
     series_15 = raw_series.reindex(full_index).ffill(limit=3)
-
     expected_counts = pd.Series(1, index=full_index).groupby(
         full_index.normalize()
     ).transform("count")
     actual_counts = series_15.groupby(series_15.index.normalize()).transform("count")
-    series_15 = series_15.where(actual_counts >= expected_counts)
+    return series_15.where(actual_counts >= expected_counts)
+
+
+def fetch_prices_energy_charts(
+    start_day: pd.Timestamp,
+    end_day: pd.Timestamp,
+    *,
+    target_tz: str = DEFAULT_TARGET_TZ,
+) -> pd.Series:
+    """DE-LU day-ahead (SDAC) prices from Energy-Charts (Fraunhofer ISE, data
+    Bundesnetzagentur | SMARD.de, CC BY 4.0), 15-minute series on whole days."""
+    import requests
+
+    query_start = start_day.tz_convert(target_tz).normalize()
+    query_end = (end_day.tz_convert(target_tz).normalize() + pd.Timedelta(days=1))
+    response = requests.get(
+        ENERGY_CHARTS_PRICE_URL,
+        params={
+            "bzn": "DE-LU",
+            "start": query_start.isoformat(),
+            "end": query_end.isoformat(),
+        },
+        headers={"User-Agent": "epf-pipeline"},
+        timeout=60,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    series = pd.Series(
+        pd.to_numeric(pd.Series(payload.get("price") or []), errors="coerce").to_numpy(dtype=float),
+        index=pd.to_datetime(payload.get("unix_seconds") or [], unit="s", utc=True),
+        name="price_da",
+    ).tz_convert(target_tz).dropna()
+    series = series[(series.index >= query_start) & (series.index < query_end)]
+    return _complete_15min_days(series, target_tz)
+
+
+def fetch_prices(
+    start_day: pd.Timestamp,
+    end_day: pd.Timestamp,
+    *,
+    api_key: str,
+    target_tz: str = DEFAULT_TARGET_TZ,
+    country_code: str = COUNTRY_CODE_ENTSOE,
+) -> pd.DataFrame:
+    """Fetch DE-LU SDAC prices and return a 15-minute aligned series.
+
+    ENTSO-E sometimes publishes only the EXAA sequence (2) for a day, e.g.
+    2026-12-19; days without a complete SDAC sequence 1 are then filled from
+    Energy-Charts (same SDAC prices, checked against ENTSO-E on other days).
+    """
+    client = EntsoeRawClient(api_key=api_key)
+    query_start = start_day.tz_convert(target_tz)
+    query_end = (end_day + pd.Timedelta(days=1)).tz_convert(target_tz)
+
+    raw_xml = client.query_day_ahead_prices(
+        country_code,
+        start=query_start,
+        end=query_end,
+    )
+    try:
+        raw_series = _parse_day_ahead_price_sequence(raw_xml, sequence=1)
+    except ValueError:
+        raw_series = pd.Series(dtype=float)
+    if not raw_series.empty:
+        raw_series = raw_series.tz_convert(target_tz)
+    series_15 = _complete_15min_days(raw_series.rename("price_da"), target_tz)
 
     start_cut = start_day.tz_convert(target_tz).normalize()
     end_cut = (
@@ -94,6 +142,33 @@ def fetch_prices(
         + pd.Timedelta(days=1)
         - pd.Timedelta(minutes=15)
     )
+    requested = pd.date_range(start_cut, end_cut, freq="15min", tz=target_tz)
+    complete = series_15.reindex(requested).notna()
+    missing_days = sorted(
+        day for day, ok in complete.groupby(requested.normalize()).all().items() if not ok
+    )
+    if missing_days:
+        try:
+            filler = fetch_prices_energy_charts(missing_days[0], missing_days[-1], target_tz=target_tz)
+            filler = filler[filler.index.normalize().isin(missing_days)].dropna()
+        except Exception as exc:  # noqa: BLE001 - keep the ENTSO-E days
+            filler = pd.Series(dtype=float)
+            print(f"WARNING: Energy-Charts prices unavailable: {type(exc).__name__}: {exc}", flush=True)
+        if not filler.empty:
+            filled = sorted({ts.date().isoformat() for ts in filler.index})
+            print(
+                "WARNING: ENTSO-E has no complete SDAC prices for "
+                f"{', '.join(filled)}; filled from Energy-Charts.",
+                flush=True,
+            )
+            series_15 = filler.combine_first(series_15) if not series_15.empty else filler
+            series_15 = series_15.sort_index()
+    series_15 = series_15.rename("price_da")
+    if series_15.dropna().empty:
+        raise ValueError(
+            "ENTSO-E response contains no day-ahead price sequence 1 "
+            "and Energy-Charts has no prices for the range."
+        )
     return (
         series_15.loc[start_cut:end_cut]
         .to_frame(name="price_da")
