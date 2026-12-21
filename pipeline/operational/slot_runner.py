@@ -583,8 +583,10 @@ def execute_slot_pipeline(
     cl_config = CustomLossLSTMConfig.from_env()
     members = slot_members(spec.name)
     stores = {name: member_store(config, module) for name, module in members}
-    # D-3/D-2 12:00: LightGBM + LSTMs, each the other's fallback
+    # D-3/D-2 12:00: LightGBM + LSTMs + Chronos-2, each the others' fallback;
+    # Chronos-2 slots (D-1): Chronos-2 alone if the LSTMs fail
     paired = lightgbm_slots.enabled_for(spec.name) and output_spec.name == spec.name
+    lstm_optional = paired or chronos_ensemble.enabled_for(spec.name)
     lstm_error: Optional[str] = None
     first_day: Optional[date] = None
     try:
@@ -598,8 +600,8 @@ def execute_slot_pipeline(
             module.first_required_feature_day(stores[name], target_date, cl_config)
             for name, module in members
         )
-    except Exception as exc:  # noqa: BLE001 - LightGBM alone
-        if not paired:
+    except Exception as exc:  # noqa: BLE001 - the other models alone
+        if not lstm_optional:
             raise
         lstm_error = base._exception_summary(exc)
     # Market data first: EXAA may be polled for a while, newer weather can
@@ -627,12 +629,12 @@ def execute_slot_pipeline(
                 config, spec, targets, cl_config, members, stores, prices, exaa, load,
                 first_day, run_hour, output_dir, stem,
             )
-        except Exception as exc:  # noqa: BLE001 - LightGBM alone
-            if not paired:
+        except Exception as exc:  # noqa: BLE001 - the other models alone
+            if not lstm_optional:
                 raise
             lstm_error = base._exception_summary(exc)
     if lstm_error is not None:
-        print(f"WARNING: LSTMs failed, LightGBM alone: {lstm_error}", flush=True)
+        print(f"WARNING: LSTMs failed, submitting the other models: {lstm_error}", flush=True)
 
     ensemble_info: dict[str, object] = {"used": False, "reason": "not configured for this slot"}
     lightgbm_info: dict[str, object] = {"used": False, "reason": "not configured for this slot"}
@@ -658,7 +660,10 @@ def execute_slot_pipeline(
         forecast, quantile_forecast, ensemble_info = _with_chronos(
             config, spec, target_date, run_hour, output_dir, stem, forecast, quantile_forecast,
             forecast_time=now or _now(), issue_date=issue_date,
+            quantiles=targets.quantile.quantiles, lstm_error=lstm_error,
         )
+        if lstm_error is not None:
+            quantile_metadata = {"method": "Chronos-2 quantiles (LSTMs failed)"}
     point_payload = build_point_payload(forecast, targets.point)
     quantile_payload = build_quantile_payload(quantile_forecast, targets.quantile)
 
@@ -1033,23 +1038,37 @@ def _with_chronos(
     run_hour: str,
     output_dir: Path,
     stem: str,
-    forecast: pd.DataFrame,
-    quantile_forecast: pd.DataFrame,
+    forecast: Optional[pd.DataFrame],
+    quantile_forecast: Optional[pd.DataFrame],
     *,
     forecast_time: datetime,
     issue_date: Optional[date] = None,
+    quantiles: Sequence[float] = (),
+    lstm_error: Optional[str] = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, object]]:
     """Combine the LSTM forecast with Chronos-2; on any Chronos failure keep the LSTMs.
 
     Ensemble slots average both, Chronos-only slots (weight 1) submit
     Chronos-2. The LSTM-only forecast is kept next to it (``*_lstm*.csv``).
+    Without an LSTM forecast (``forecast`` None, they failed) Chronos-2 is
+    submitted alone with its quantiles at ``quantiles``; if it fails too the
+    slot fails.
     """
-    base._atomic_frame(output_dir / f"{stem}_lstm.csv", forecast, index=True)
-    base._atomic_frame(output_dir / f"{stem}_lstm_quantiles.csv", quantile_forecast, index=True)
+    lstm_available = forecast is not None
+    if lstm_available:
+        base._atomic_frame(output_dir / f"{stem}_lstm.csv", forecast, index=True)
+        base._atomic_frame(output_dir / f"{stem}_lstm_quantiles.csv", quantile_forecast, index=True)
+    else:
+        # Chronos-2 alone: weight 1 on a zero placeholder reuses combine's checks.
+        index = make_delivery_index([target_date])
+        forecast = pd.DataFrame({"y_pred": 0.0, "y_true": np.nan}, index=index)
+        quantile_forecast = pd.DataFrame(
+            {f"q{level:.3f}": 0.0 for level in sorted(quantiles)}, index=index
+        )
     model = chronos_ensemble.SLOT_MODELS[spec.name]
     fcr_fallback = None
     try:
-        weight = chronos_ensemble.chronos_weight(spec.name)
+        weight = chronos_ensemble.chronos_weight(spec.name) if lstm_available else 1.0
         chronos, info, model, fcr_fallback = _run_slot_chronos(
             config, spec, target_date, run_hour, output_dir, stem,
             forecast_time=forecast_time, issue_date=issue_date,
@@ -1058,6 +1077,10 @@ def _with_chronos(
         weights = chronos_ensemble.mtu_weights(forecast.index, weight, only_until)
         point, quantiles = chronos_ensemble.combine(forecast, quantile_forecast, chronos, weights)
     except Exception as exc:  # noqa: BLE001 - the LSTM forecast is still valid
+        if not lstm_available:
+            raise RuntimeError(
+                f"LSTMs ({lstm_error}) and Chronos-2 ({base._exception_summary(exc)}) both failed."
+            ) from exc
         print(f"WARNING: Chronos-2 failed, submitting the LSTMs only: {base._exception_summary(exc)}", flush=True)
         return forecast, quantile_forecast, {"used": False, "model": model.slot, "error": base._exception_summary(exc)}
     print(
@@ -1085,7 +1108,8 @@ def _with_chronos(
             "weighted mean of point (LSTM mean, Chronos median) and of each quantile; "
             "Chronos alone in the delivery hours before chronos2_only_until_hour"
         ),
-        "lstm_mean_eur_per_mwh": float(forecast["y_pred"].mean()),
+        "lstm_mean_eur_per_mwh": float(forecast["y_pred"].mean()) if lstm_available else None,
+        "lstm_error": lstm_error,
         "chronos2_mean_eur_per_mwh": float(chronos["y_pred"].mean()),
         "chronos2": info,
     }

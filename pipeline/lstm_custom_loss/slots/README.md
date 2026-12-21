@@ -175,6 +175,9 @@ These four slots submit a LoRA fine-tuned Chronos-2 model with weight 1 for
 the point (median) and every quantile. The slot's three LSTMs still run and
 are updated every day; their forecast is only submitted if Chronos-2 fails
 (missing environment, input or model), and is stored as `*_lstm*.csv`.
+Conversely, if the LSTMs fail (e.g. a missing price day in their seven-day
+mean), every Chronos-2 slot (also D-1 11:00/12:00) submits Chronos-2 alone
+with its own quantiles; only both failing fails the slot.
 
 | Slot | Model (`results/operational/chronos2/`) | Last known prices | Forecast days | Weather of the forecast days |
 |---|---|---|---|---|

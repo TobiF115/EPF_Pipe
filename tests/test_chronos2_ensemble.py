@@ -318,6 +318,41 @@ class SlotIntegrationTests(_SlotCase):
         self.assertTrue((self.out / "stem_lstm.csv").is_file())
         self.assertTrue((self.out / "stem_lstm_quantiles.csv").is_file())
 
+    def _chronos_frame(self, day: date = DAY) -> pd.DataFrame:
+        index = make_delivery_index([day])
+        frame = pd.DataFrame({"y_pred": np.linspace(50.0, 150.0, 96)}, index=index)
+        for level in ensemble.CHRONOS_LEVELS:
+            frame[f"q{level:.3f}"] = frame["y_pred"] + 100.0 * (level - 0.5)
+        return frame
+
+    def test_without_lstm_chronos_is_submitted_alone(self):
+        spec = get_slot("d1_1100")
+        chronos = self._chronos_frame()
+        model = ensemble.SLOT_MODELS["d1_1100"]
+        with patch.object(slot_runner, "_run_slot_chronos", return_value=(chronos, {}, model, None)):
+            point, quantiles, info = slot_runner._with_chronos(
+                config(), spec, DAY, "06", self.out, "stem", None, None,
+                forecast_time=datetime(2026, 12, 1, 10, 30, tzinfo=BERLIN),
+                quantiles=(0.9, 0.1, 0.5), lstm_error="ValueError: features",
+            )
+        np.testing.assert_allclose(point["y_pred"], chronos["y_pred"])
+        self.assertTrue(point["y_true"].isna().all())
+        self.assertEqual(list(quantiles.columns), ["q0.100", "q0.500", "q0.900"])
+        np.testing.assert_allclose(quantiles["q0.900"], chronos["y_pred"] + 40.0)
+        self.assertTrue(info["used"])
+        self.assertEqual(info["weight_chronos2"], 1.0)
+        self.assertEqual(info["lstm_error"], "ValueError: features")
+        self.assertFalse((self.out / "stem_lstm.csv").exists())
+
+    def test_without_lstm_chronos_failure_fails_the_slot(self):
+        with patch.object(slot_runner, "_run_slot_chronos", side_effect=RuntimeError("no interpreter")):
+            with self.assertRaisesRegex(RuntimeError, "both failed"):
+                slot_runner._with_chronos(
+                    config(), get_slot("d1_0700"), DAY, "03", self.out, "stem", None, None,
+                    forecast_time=datetime(2026, 12, 1, 6, 30, tzinfo=BERLIN),
+                    quantiles=(0.5,), lstm_error="ValueError: features",
+                )
+
 
 CHRONOS_READY = (
     ensemble.chronos_python(REPO_ROOT).is_file()

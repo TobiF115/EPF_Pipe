@@ -180,7 +180,11 @@ class LightGBMSlotsTest(unittest.TestCase):
                                       pd.DataFrame({"y_pred": np.full(96, 160.0)}, index=index), {},
                                       mock.Mock(slot="c", covariates="x"), None))) as run_chronos, \
                 mock.patch.object(slot_runner, "_with_chronos",
-                                  side_effect=lambda c, sp, t, r, o, st, f, q, **k: (f, q, {"used": True})) as chronos, \
+                                  side_effect=lambda c, sp, t, r, o, st, f, q, **k: (
+                                      (f, q, {"used": True}) if f is not None else
+                                      (pd.DataFrame({"y_pred": np.full(96, 160.0)}, index=index),
+                                       pd.DataFrame({"q0.500": np.full(96, 160.0)}, index=index),
+                                       {"used": True}))) as chronos, \
                 mock.patch.object(slot_runner, "build_point_payload", return_value={}), \
                 mock.patch.object(slot_runner, "build_quantile_payload", return_value={}), \
                 mock.patch.object(slot_runner, "atomic_write_json"), \
@@ -220,12 +224,14 @@ class LightGBMSlotsTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "No model"):
             self._run_pipeline("d2_1200", lstm_boom, lgb_boom, chronos_boom)
 
-    def test_other_slots_keep_lstm_failure_fatal_and_chronos(self):
+    def test_d1_chronos_slots_fall_back_to_chronos_others_keep_lstm_failure_fatal(self):
         d1 = self._run_pipeline("d1_1100", None, None)
         self.assertAlmostEqual(d1["forecast_mean_eur_per_mwh"], 100.0)
         self.assertFalse(d1["lightgbm"])
+        chronos_alone = self._run_pipeline("d1_0700", RuntimeError("LSTM boom"), None)
+        self.assertAlmostEqual(chronos_alone["forecast_mean_eur_per_mwh"], 160.0)
         with self.assertRaisesRegex(RuntimeError, "LSTM boom"):
-            self._run_pipeline("d1_1100", RuntimeError("LSTM boom"), None)
+            self._run_pipeline("d1_0800", RuntimeError("LSTM boom"), None)
 
     def test_forecast_needs_the_96_mtus_in_order(self):
         config = load_operational_config(REPO)
