@@ -1315,13 +1315,19 @@ def main(argv: Optional[Sequence[str]] = None, repo_root: Optional[Path] = None)
                         ready = (directory / "adapter_config.json").is_file()
                         print(
                             f"  {role}: {directory} ({candidate.covariates}) [{'ok' if ready else 'MISSING'}]"
-                            + (f", weight {chronos_ensemble.chronos_weight(spec.name):.2f}" if candidate is model else "")
+                            + (f", weight {chronos_ensemble.chronos_weight(spec.name):.2f}"
+                               if candidate is model and not lightgbm_slots.enabled_for(spec.name) else "")
                         )
                 if lightgbm_slots.enabled_for(spec.name):
                     ready = lightgbm_slots.model_ready(config.repo_root, spec.name)
                     print(
                         f"  lightgbm: {lightgbm_slots.model_dir(config.repo_root, spec.name)} "
-                        f"[{'ok' if ready else 'MISSING'}] (submitted; Chronos-2/LSTMs only if it fails)"
+                        f"[{'ok' if ready else 'MISSING'}]"
+                    )
+                    weights = lightgbm_slots.ensemble_weights(spec.name)
+                    print(
+                        "  submitted: " + " + ".join(f"{w:.2f} {name}" for name, w in weights.items())
+                        + " (a failing model's weight goes to the others)"
                     )
                 print(f"  submit: {submit}")
                 continue
