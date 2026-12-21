@@ -146,6 +146,26 @@ class LearPriceFetchingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "no day-ahead price sequence 1"):
                 lear_model.fetch_prices(day, day, api_key="test-key", target_tz=timezone)
 
+    def test_fetch_prices_uses_energy_charts_when_entsoe_is_down(self):
+        timezone = "Europe/Berlin"
+        day = pd.Timestamp("2025-11-03", tz=timezone)
+        filler = pd.Series(
+            np.arange(96, dtype=float),
+            index=pd.date_range(day, periods=96, freq="15min"),
+            name="price_da",
+        )
+        with patch.object(lear_model, "EntsoeRawClient") as client_class, \
+                patch.object(lear_model, "fetch_prices_energy_charts", return_value=filler):
+            client_class.return_value.query_day_ahead_prices.side_effect = ConnectionError("503")
+            result = lear_model.fetch_prices(day, day, api_key="test-key", target_tz=timezone)
+        self.assertEqual(result["price_da"].tolist(), filler.tolist())
+
+        with patch.object(lear_model, "EntsoeRawClient") as client_class, \
+                patch.object(lear_model, "fetch_prices_energy_charts", side_effect=OSError("down")):
+            client_class.return_value.query_day_ahead_prices.side_effect = ConnectionError("503")
+            with self.assertRaisesRegex(RuntimeError, "ConnectionError: 503"):
+                lear_model.fetch_prices(day, day, api_key="test-key", target_tz=timezone)
+
     def test_fetch_prices_exaa_selects_sequence_two(self):
         timezone = "Europe/Berlin"
         day = pd.Timestamp("2025-11-03", tz=timezone)

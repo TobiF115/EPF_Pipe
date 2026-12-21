@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import os
 import subprocess
 import sys
@@ -117,8 +118,11 @@ class InsufficientPersistenceCalibrationError(RuntimeError):
 
 
 def _exception_summary(exc: BaseException) -> str:
-    """Return a useful one-line description even for message-less errors."""
-    message = str(exc).strip()
+    """Return a useful one-line description even for message-less errors.
+
+    ENTSO-E HTTP errors carry the request URL with the API key; it is masked.
+    """
+    message = re.sub(r"securityToken=[^&\s]+", "securityToken=***", str(exc).strip())
     if message:
         return f"{type(exc).__name__}: {message}"
     return f"{type(exc).__name__}: {exc!r}"

@@ -118,19 +118,26 @@ def fetch_prices(
     ENTSO-E sometimes publishes only the EXAA sequence (2) for a day, e.g.
     2026-12-19; days without a complete SDAC sequence 1 are then filled from
     Energy-Charts (same SDAC prices, checked against ENTSO-E on other days).
+    If ENTSO-E cannot be reached at all (timeout, HTTP error, invalid key),
+    every requested day comes from Energy-Charts.
     """
-    client = EntsoeRawClient(api_key=api_key)
     query_start = start_day.tz_convert(target_tz)
     query_end = (end_day + pd.Timedelta(days=1)).tz_convert(target_tz)
 
-    raw_xml = client.query_day_ahead_prices(
-        country_code,
-        start=query_start,
-        end=query_end,
-    )
+    entsoe_error: Optional[str] = None
     try:
+        raw_xml = EntsoeRawClient(api_key=api_key).query_day_ahead_prices(
+            country_code,
+            start=query_start,
+            end=query_end,
+        )
         raw_series = _parse_day_ahead_price_sequence(raw_xml, sequence=1)
     except ValueError:
+        raw_series = pd.Series(dtype=float)
+    except Exception as exc:  # noqa: BLE001 - entsoe-py/requests raise many types
+        # The request URL in HTTP errors carries the API key; keep it out of the logs.
+        entsoe_error = re.sub(r"securityToken=[^&\s]+", "securityToken=***", f"{type(exc).__name__}: {exc}")
+        print(f"WARNING: ENTSO-E day-ahead prices unavailable ({entsoe_error}); trying Energy-Charts.", flush=True)
         raw_series = pd.Series(dtype=float)
     if not raw_series.empty:
         raw_series = raw_series.tz_convert(target_tz)
@@ -165,6 +172,11 @@ def fetch_prices(
             series_15 = series_15.sort_index()
     series_15 = series_15.rename("price_da")
     if series_15.dropna().empty:
+        if entsoe_error is not None:
+            raise RuntimeError(
+                f"ENTSO-E day-ahead prices failed ({entsoe_error}) "
+                "and Energy-Charts has no prices for the range."
+            )
         raise ValueError(
             "ENTSO-E response contains no day-ahead price sequence 1 "
             "and Energy-Charts has no prices for the range."
